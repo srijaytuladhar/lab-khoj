@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run lk *)",
+      "Bash(npm run db:init)",
+      "Bash(node scripts/*)",
+      "PowerShell(npm run lk *)",
+      "PowerShell(npm run db:init)",
+      "PowerShell(node scripts/*)",
+      "Read(/data/**)",
+      "Read(/input/**)",
+      "Edit(/data/**)"
+    ],
+    "deny": [
+      "Edit(/input/**)",
+      "Edit(/data/labkhoj.db)"
+    ]
+  }
+}

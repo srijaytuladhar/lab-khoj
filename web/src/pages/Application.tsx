@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import DocumentView from '../components/DocumentView'
+import { EmailActions, EmailBody } from '../components/EmailView'
+import LoadState from '../components/LoadState'
+import PdfButton from '../components/PdfButton'
+import Timeline from '../components/Timeline'
+import { getApplication, setNotes, setStatus } from '../lib/store'
+import { STATUS_LABELS, STATUSES, type Application, type Status } from '../lib/types'
+import { useLive } from '../lib/useLive'
+
+const TABS = [
+  { key: 'proposal', label: 'Proposal' },
+  { key: 'cv', label: 'CV' },
+  { key: 'email', label: 'Email' },
+  { key: 'professor', label: 'Professor' },
+] as const
+
+export default function ApplicationPage() {
+  const id = Number(useParams().id)
+  const { data, error } = useLive(() => getApplication(id), (path) => path === 'labkhoj.db', `app-${id}`)
+  const [params, setParams] = useSearchParams()
+  const [saveError, setSaveError] = useState('')
+
+  if (!data) return <LoadState error={error} />
+  const app = data.application
+  if (!app) return <p className="empty">This application does not exist. <Link to="/">Back to the board</Link></p>
+
+  const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'proposal'
+  const path = `${app.folder}/${tab}.md`
+  const save = (work: Promise<unknown>) => work.then(() => setSaveError(''), (e: Error) => setSaveError(e.message))
+
+  return (
+    <div className="page">
+      <Link to="/" className="small">← Board</Link>
+      <header className="app-head">
+        <div>
+          <h1>{app.university}</h1>
+          <p>
+            <strong>{app.professor_name}</strong>
+            {app.professor_email && <> · <a href={`mailto:${app.professor_email}`}>{app.professor_email}</a></>}
+          </p>
+          <p className="muted small">
+            {[app.department, app.research_area, app.date].filter(Boolean).join(' · ')}
+            {app.lab_url && /^https?:\/\//i.test(app.lab_url) && <> · <a href={app.lab_url} target="_blank" rel="noreferrer">Lab page</a></>}
+          </p>
+        </div>
+        <label className="status">
+          Status
+          <select value={app.status} onChange={(e) => void save(setStatus(app.id, e.target.value as Status))}>
+            {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+          </select>
+        </label>
+      </header>
+      {saveError && <p className="error">{saveError}</p>}
+      <Notes key={app.id} app={app} save={save} />
+
+      <div className="tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.key} role="tab" aria-selected={t.key === tab} onClick={() => setParams({ tab: t.key }, { replace: true })}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <DocumentView
+        key={path}
+        path={path}
+        missing={<>Not generated yet. Run <code>/tailor {app.id}</code> in Claude Code.</>}
+        editable={tab !== 'professor'}
+        render={tab === 'email' ? (text) => <EmailBody text={text} /> : undefined}
+        actions={(text) => {
+          if (tab === 'email') return <EmailActions text={text} to={app.professor_email} />
+          if (tab === 'professor') return null
+          return <PdfButton path={path} kind={tab === 'cv' ? 'CV' : 'Proposal'} university={app.university} professor={app.professor_name} department={app.department} />
+        }}
+      />
+      <Timeline history={data.history} />
+    </div>
+  )
+}
+
+function Notes({ app, save }: { app: Application; save: (work: Promise<unknown>) => Promise<void> }) {
+  // null means "not being edited": show whatever is in the database.
+  const [draft, setDraft] = useState<string | null>(null)
+  const saved = app.notes ?? ''
+
+  async function commit() {
+    if (draft === null) return
+    if (draft !== saved) await save(setNotes(app.id, draft))
+    // Keep anything typed while the save was in flight.
+    setDraft((current) => (current === draft ? null : current))
+  }
+
+  return (
+    <label className="notes">
+      Notes
+      <textarea
+        rows={3}
+        value={draft ?? saved}
+        placeholder="Anything worth remembering. Saved when you click away."
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => void commit()}
+      />
+    </label>
+  )
+}

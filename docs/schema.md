@@ -1,0 +1,38 @@
+# Data
+
+## Database: `data/labkhoj.db`
+The schema lives in `scripts/db-init.mjs`.
+
+**applications**: `id`, `university`, `professor_name`, `professor_email`, `date` (ISO `YYYY-MM-DD`), `status`, `department`, `research_area`, `lab_url`, `notes`, `folder` (relative to `data/`), `position` (order within a board column, highest first), `created_at`, `updated_at` (UTC).
+
+**status_history**: `id`, `application_id`, `from_status` (empty on creation), `to_status`, `changed_at` (UTC).
+
+## Statuses
+| Status | Meaning |
+|---|---|
+| `draft` | Being prepared; nothing sent yet |
+| `sent` | Email or application sent; waiting |
+| `email_failed` | The email bounced or could not be delivered |
+| `response_received` | Professor or university replied; outcome still open |
+| `rejected` | Turned down |
+| `accepted` | Offer made or supervision agreed |
+| `discarded` | The user chose not to pursue it |
+
+## CLI (JSON output; errors are `{"error": "..."}` with exit code 1)
+```
+npm run lk -- list [--status sent]
+npm run lk -- show <id>          # record, document list, status history
+npm run lk -- add --university "..." --professor "..." [--email] [--date] [--area] [--dept] [--url] [--notes]
+npm run lk -- update <id> [--status] [--date] [--email] [--notes] [--university] [--professor] [--area] [--dept] [--url]
+npm run lk -- delete <id>        # documents move to data/applications/_trash/
+```
+`add` creates the folder and copies the master `cv.md` and `proposal.md` into it. Passing `--notes ""` clears a field. Run these from the Bash tool; in PowerShell, quote the separator (`npm run lk '--' list`).
+
+## Files
+```
+data/profile/       profile.md  cv.md  proposal.md  improvement-log.md
+data/applications/<id>-<slug>/
+                    professor.md  proposal.md  cv.md  email.md  (first line "Subject: ...")
+data/backups/       last 20 copies of the DB, taken before each save from the app
+```
+To read an application's folder, use the `folder` field from `lk show`. Never guess it.

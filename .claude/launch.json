@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "lab-khoj", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 },
+    { "name": "lab-khoj-phone", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:phone"], "port": 5173 }
+  ]
+}

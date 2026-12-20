@@ -1,0 +1,198 @@
+// The only module that talks to the dev-server bridge. The .db file on disk is the
+// source of truth: every read loads it fresh, every write is load → change → save.
+import initSqlJs, { type Database, type SqlValue } from 'sql.js'
+import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
+import { applicationFolder } from './shared.mjs'
+import type { Application, NewApplication, Status, StatusChange, TextFile } from './types'
+
+export class MissingDbError extends Error {}
+/** The file changed on disk since it was read. */
+export class ConflictError extends Error {}
+
+const DB_URL = '/__lk/db'
+const fileUrl = (path: string) => `/__lk/file?path=${encodeURIComponent(path)}`
+
+let engine: ReturnType<typeof initSqlJs> | undefined
+const sqlite = () => (engine ??= initSqlJs({ locateFile: () => wasmUrl }))
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+async function failure(response: Response) {
+  return new Error(`Bridge error ${response.status}: ${await response.text()}`)
+}
+
+// ---------- change notifications ----------
+
+type Listener = (path: string) => void
+const listeners = new Set<Listener>()
+const emit = (path: string) => listeners.forEach((listener) => listener(path))
+
+/** Called with a path relative to data/ whenever something in it changes. */
+export function subscribe(listener: Listener) {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
+import.meta.hot?.on('lk:changed', ({ path }: { path: string }) => emit(path))
+
+// ---------- database ----------
+
+async function openDb(): Promise<{ db: Database; version: string }> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const response = await fetch(DB_URL)
+    if (response.status === 503) {
+      await sleep(100)
+      continue
+    }
+    if (response.status === 404) throw new MissingDbError('No database')
+    // Without the bridge (a static build), the dev-server URL does not exist.
+    const version = response.headers.get('ETag')
+    if (!response.ok || !version) throw await failure(response)
+    const SQL = await sqlite()
+    return { db: new SQL.Database(new Uint8Array(await response.arrayBuffer())), version }
+  }
+  throw new Error('The database stayed busy. Run `npm run lk -- list` once, then reload.')
+}
+
+function rows<T>(db: Database, sql: string, params: SqlValue[] = []): T[] {
+  const statement = db.prepare(sql)
+  try {
+    statement.bind(params)
+    const result: T[] = []
+    while (statement.step()) result.push(statement.getAsObject() as T)
+    return result
+  } finally {
+    statement.free()
+  }
+}
+
+async function read<T>(query: (db: Database) => T): Promise<T> {
+  const { db } = await openDb()
+  try {
+    return query(db)
+  } finally {
+    db.close()
+  }
+}
+
+async function mutate<T>(change: (db: Database) => T): Promise<T> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { db, version } = await openDb()
+    let result: T
+    let bytes: Uint8Array
+    try {
+      db.run('PRAGMA foreign_keys = ON; BEGIN')
+      result = change(db)
+      db.run('COMMIT')
+      bytes = db.export()
+    } finally {
+      db.close()
+    }
+    const response = await fetch(DB_URL, { method: 'PUT', headers: { 'If-Match': version }, body: bytes as BodyInit })
+    if (response.ok) {
+      emit('labkhoj.db')
+      return result
+    }
+    // Someone else (usually `lk`) wrote first: reapply the change on top of theirs.
+    if (response.status !== 412 && response.status !== 503) throw await failure(response)
+    await sleep(100)
+  }
+  throw new ConflictError('The database keeps changing. Try again in a moment.')
+}
+
+export const listApplications = () =>
+  read((db) => rows<Application>(db, 'SELECT * FROM applications ORDER BY position DESC, id DESC'))
+
+export const getApplication = (id: number) =>
+  read((db) => {
+    const application = rows<Application>(db, 'SELECT * FROM applications WHERE id = ?', [id])[0] ?? null
+    const history = rows<StatusChange>(db, 'SELECT * FROM status_history WHERE application_id = ? ORDER BY id', [id])
+    return { application, history }
+  })
+
+const nextPosition = (db: Database, status: Status) =>
+  rows<{ p: number }>(db, 'SELECT COALESCE(MAX(position), 0) + 1 AS p FROM applications WHERE status = ?', [status])[0]!.p
+
+const addHistory = (db: Database, id: number, from: Status | null, to: Status) =>
+  db.run('INSERT INTO status_history (application_id, from_status, to_status) VALUES (?, ?, ?)', [id, from, to])
+
+export function setStatus(id: number, status: Status) {
+  return mutate((db) => {
+    const before = rows<Application>(db, 'SELECT * FROM applications WHERE id = ?', [id])[0]
+    if (!before) throw new Error('This application no longer exists.')
+    if (before.status === status) return
+    db.run("UPDATE applications SET status = ?, position = ?, updated_at = datetime('now') WHERE id = ?", [
+      status,
+      nextPosition(db, status),
+      id,
+    ])
+    addHistory(db, id, before.status, status)
+  })
+}
+
+export function setNotes(id: number, notes: string) {
+  return mutate((db) => {
+    db.run("UPDATE applications SET notes = ?, updated_at = datetime('now') WHERE id = ?", [notes || null, id])
+  })
+}
+
+export async function createApplication(input: NewApplication) {
+  const clean = (value?: string) => value?.trim() || null
+  const created = await mutate((db) => {
+    db.run(
+      `INSERT INTO applications (university, professor_name, professor_email, date, department, research_area,
+         lab_url, notes, position, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '')`,
+      [
+        input.university.trim(),
+        input.professor_name.trim(),
+        clean(input.professor_email),
+        clean(input.date),
+        clean(input.department),
+        clean(input.research_area),
+        clean(input.lab_url),
+        clean(input.notes),
+        nextPosition(db, 'draft'),
+      ],
+    )
+    const id = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0]!.id
+    const folder = applicationFolder(id, input.university.trim(), input.professor_name.trim())
+    db.run('UPDATE applications SET folder = ? WHERE id = ?', [folder, id])
+    addHistory(db, id, null, 'draft')
+    return { id, folder }
+  })
+  // Same starting points `lk add` creates.
+  for (const name of ['cv.md', 'proposal.md']) {
+    const master = await readFile(`profile/${name}`)
+    if (master) await writeFile(`${created.folder}/${name}`, master.text)
+  }
+  return created.id
+}
+
+// ---------- documents ----------
+
+export async function readFile(path: string): Promise<TextFile | null> {
+  const response = await fetch(fileUrl(path))
+  if (response.status === 404) return null
+  if (!response.ok) throw await failure(response)
+  return { text: await response.text(), version: response.headers.get('ETag') ?? '' }
+}
+
+/** With `version`, refuses to overwrite a file that changed since it was read. */
+export async function writeFile(path: string, text: string, version?: string) {
+  const response = await fetch(fileUrl(path), {
+    method: 'PUT',
+    headers: version ? { 'If-Match': version } : {},
+    body: text,
+  })
+  if (response.status === 412) throw new ConflictError('This file changed on disk since you opened it.')
+  if (!response.ok) throw await failure(response)
+  emit(path)
+}
+
+/** The CV or proposal at `path`, typeset with LaTeX by the dev server. */
+export async function latexPdf(path: string, meta: Record<string, string | undefined>) {
+  const query = new URLSearchParams({ path })
+  for (const [key, value] of Object.entries(meta)) if (value) query.set(key, value)
+  const response = await fetch(`/__lk/latex?${query}`)
+  if (!response.ok) throw new Error(`PDF failed: ${await response.text()}`)
+  return response.blob()
+}

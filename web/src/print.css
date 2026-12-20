@@ -1,0 +1,47 @@
+/* Academic print layout: A4, serif, 11pt. The page itself is always black on white. */
+
+.print-bar { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 10px 20px; }
+
+.paper {
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  margin: 0 auto 24px;
+  padding: 20mm;
+  background: #fff;
+  color: #111;
+  font: 11pt/1.4 'TeX Gyre Termes', 'Times New Roman', Cambria, Georgia, serif;
+  overflow-wrap: break-word;
+  box-shadow: 0 2px 16px rgb(0 0 0 / 0.2);
+}
+
+.paper a { color: inherit; text-decoration: none; }
+.paper h1 { font-size: 17pt; margin: 0 0 6pt; line-height: 1.25; }
+.paper h2 { font-size: 12.5pt; margin: 14pt 0 6pt; padding-bottom: 2pt; border-bottom: 0.6pt solid #444; }
+.paper h3 { font-size: 11pt; margin: 9pt 0 3pt; }
+.paper p { margin: 0 0 6pt; }
+.paper ul, .paper ol { margin: 0 0 6pt; padding-left: 16pt; }
+.paper li { margin-bottom: 2pt; }
+.paper table { border-collapse: collapse; width: 100%; margin-bottom: 8pt; font-size: 10pt; }
+.paper th, .paper td { border: 0.5pt solid #777; padding: 2pt 6pt; text-align: left; vertical-align: top; }
+.paper code { background: none; padding: 0; }
+.paper.proposal p { text-align: justify; hyphens: auto; }
+.paper.cv h1 { text-align: center; }
+.paper.cv h1 + p { text-align: center; }
+
+@media screen and (max-width: 640px) {
+  .paper { min-height: 0; padding: 16px; }
+  .print-bar { flex-wrap: wrap; }
+}
+
+@page { size: A4; margin: 20mm; }
+
+@media print {
+  .no-print { display: none !important; }
+  :root, body { background: #fff; color-scheme: light; }
+  /* @page supplies the margins, on every page. */
+  .paper { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .paper h1, .paper h2, .paper h3 { break-after: avoid; }
+  .paper li, .paper tr { break-inside: avoid; }
+  .paper p { orphans: 3; widows: 3; }
+}
