@@ -90,6 +90,34 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .card-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; }
 .tag { font-size: 0.75rem; border: 1px solid var(--border); border-radius: 99px; padding: 0 8px; }
 
+/* Analytics strip. Slice colours are a colour-blind-checked set, stepped separately for dark. */
+.analytics {
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; --series-other: #a3a3a0;
+  display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  .analytics { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-other: #6b6b70; }
+}
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; }
+.stat h2 { margin: 0 0 4px; font-size: 0.9rem; }
+.pie-row { display: flex; align-items: center; gap: 14px; }
+.pie { width: 76px; height: 76px; flex-shrink: 0; }
+.pie text { fill: var(--text); font-size: 9px; font-weight: 600; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, auto); gap: 2px 14px; font-size: 0.85rem; }
+.legend li { white-space: nowrap; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+.progress-stat { flex: 1; min-width: 220px; display: flex; flex-direction: column; justify-content: center; }
+.progress { display: flex; gap: 2px; height: 10px; border-radius: 99px; background: var(--column); overflow: hidden; }
+.progress div { flex-basis: 0; min-width: 4px; }
+.legend.outcomes { display: flex; flex-wrap: wrap; margin-top: 4px; }
+.progress-stat p { margin: 0; }
+
+/* Export and import, on the profile page */
+.data-backup { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+.data-backup h2 { margin: 0; }
+.data-backup p { margin: 2px 0 8px; }
+.data-backup .row { margin: 0; }
+
 /* New application */
 dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; width: min(28rem, 92vw); padding: 20px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.45); }
@@ -117,7 +145,18 @@ label input, label select, label textarea { color: var(--text); font-size: 0.95r
 @media (max-width: 640px) {
   .page, .board-page { padding-left: 12px; padding-right: 12px; }
   .sheet { padding: 4px 14px; }
-  .column { flex: 0 0 72vw; }
+  .sheet h1 { font-size: 1.2rem; line-height: 1.35; }
+  /* One column at a time, snapping into place, with a sliver of the next to show there is more. */
+  .board { scroll-snap-type: x mandatory; }
+  .column { flex: 0 0 84vw; scroll-snap-align: start; }
+  .toolbar { gap: 8px; }
+  .toolbar input { min-width: 0; }
+  .toolbar a { display: none; } /* Profile is already in the top bar */
+  /* Both charts stay visible, side by side in a short row that swipes, to leave room for the cards. */
+  .analytics { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; margin-bottom: 10px; flex-shrink: 0; }
+  .stat { flex: 0 0 86%; min-width: 0; scroll-snap-align: start; }
+  .pie { width: 60px; height: 60px; }
+  .legend { gap: 0 10px; font-size: 0.8rem; }
   .column.collapsed { flex: 0 0 44px; }
   /* 16px stops iOS zooming in on focus. */
   input, select, textarea, label input, label select, label textarea { font-size: 16px; }

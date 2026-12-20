@@ -167,6 +167,23 @@ export async function createApplication(input: NewApplication) {
   return created.id
 }
 
+// ---------- backup ----------
+
+/** The whole of data/ as a zip. */
+export async function exportData() {
+  const response = await fetch('/__lk/export')
+  if (response.status !== 200) throw new Error(`Export failed (${response.status}). Reload the page and try again.`)
+  const { zip } = (await response.json()) as { zip: string }
+  return new Blob([Uint8Array.from(atob(zip), (c) => c.charCodeAt(0))], { type: 'application/zip' })
+}
+
+/** Replaces the data with the contents of an exported zip. Returns the number of files. */
+export async function importData(zip: Blob) {
+  const response = await fetch('/__lk/import', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: zip })
+  if (!response.ok) throw new Error(await response.text())
+  return Number(await response.text())
+}
+
 // ---------- documents ----------
 
 export async function readFile(path: string): Promise<TextFile | null> {

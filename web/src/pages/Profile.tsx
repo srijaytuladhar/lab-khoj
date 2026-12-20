@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
+import DataBackup from '../components/DataBackup'
 import DocumentView from '../components/DocumentView'
 import PdfButton from '../components/PdfButton'
 
@@ -17,6 +18,7 @@ export default function Profile() {
   return (
     <div className="page">
       <h1>Profile</h1>
+      <DataBackup />
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={t === tab} onClick={() => setParams({ tab: t.key }, { replace: true })}>

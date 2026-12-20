@@ -1,6 +1,7 @@
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Analytics from '../components/Analytics'
 import { CardBody } from '../components/Card'
 import Column from '../components/Column'
 import LoadState from '../components/LoadState'
@@ -15,7 +16,7 @@ export default function Board() {
   const { data, error, reload } = useLive(listApplications, (path) => path === 'labkhoj.db', 'board')
   const [search, setSearch] = useState('')
   const [adding, setAdding] = useState(false)
-  const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['rejected', 'discarded']))
+  const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['accepted', 'rejected', 'email_failed', 'discarded']))
   const [dragged, setDragged] = useState<Application | null>(null)
   const [moving, setMoving] = useState<{ id: number; status: Status } | null>(null)
   const [saveError, setSaveError] = useState('')
@@ -66,6 +67,7 @@ export default function Board() {
         <Link to="/profile">Profile</Link>
         <button className="primary" onClick={() => setAdding(true)}>+ New</button>
       </div>
+      {data.length > 0 && <Analytics apps={data} />}
       {saveError && <p className="error">{saveError}</p>}
       {data.length === 0 && <p className="empty">No applications yet. Run <code>/new-app</code> in Claude Code.</p>}
       {data.length > 0 && visible.length === 0 && <p className="empty">Nothing matches “{search}”.</p>}

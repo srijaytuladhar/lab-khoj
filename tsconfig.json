@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["web/src", "vite.config.ts", "vite-plugin-labkhoj.ts", "vite-plugin-lan.ts", "vite-latex.ts"]
+  "include": ["web/src", "vite.config.ts", "vite-plugin-labkhoj.ts", "vite-plugin-lan.ts", "vite-latex.ts", "vite-backup.ts"]
 }

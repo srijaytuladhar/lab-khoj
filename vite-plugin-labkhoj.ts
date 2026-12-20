@@ -4,10 +4,12 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
+import { exportData, importData } from './vite-backup'
 import { compileTex, cvTex, proposalTex } from './vite-latex'
 import { paired } from './vite-plugin-lan'
 
 const KEEP_BACKUPS = 20
+const MAX_UPLOAD = 100 * 1024 * 1024
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/
 const version = (body: Buffer) => `"${createHash('sha1').update(body).digest('hex')}"`
 
@@ -56,7 +58,9 @@ export default function labkhoj(): Plugin {
         const url = new URL(req.url ?? '/', 'http://localhost')
         const isDb = url.pathname === '/__lk/db'
         const isTex = url.pathname === '/__lk/latex'
-        if (!isDb && !isTex && url.pathname !== '/__lk/file') return next()
+        const isExport = url.pathname === '/__lk/export'
+        const isImport = url.pathname === '/__lk/import'
+        if (!isDb && !isTex && !isExport && !isImport && url.pathname !== '/__lk/file') return next()
         const send = (status: number, body: string | Buffer = '', headers: Record<string, string> = {}) => {
           res.writeHead(status, { 'Cache-Control': 'no-store', ...headers })
           res.end(body)
@@ -66,6 +70,28 @@ export default function labkhoj(): Plugin {
           const { host = '', origin } = req.headers
           const knownHost = LOCAL_HOST.test(host) || paired.has(req)
           if (!knownHost || (origin && origin !== `http://${host}`)) return send(403, 'Forbidden')
+          if (isExport) {
+            if (req.method !== 'GET') return send(405, 'Method not allowed')
+            // Sent inside JSON: download managers such as IDM grab a zip response before the page gets it.
+            return send(200, JSON.stringify({ zip: exportData(data).toString('base64') }), { 'Content-Type': 'application/json' })
+          }
+          if (isImport) {
+            if (req.method !== 'POST') return send(405, 'Method not allowed')
+            // A form on another website cannot send this type without being refused first.
+            if (req.headers['content-type'] !== 'application/zip') return send(415, 'Expected a zip file')
+            const parts: Buffer[] = []
+            let size = 0
+            for await (const chunk of req) {
+              size += (chunk as Buffer).length
+              if (size > MAX_UPLOAD) return send(413, 'The zip is too large')
+              parts.push(chunk as Buffer)
+            }
+            try {
+              return send(200, String(importData(data, Buffer.concat(parts))))
+            } catch (error) {
+              return send(400, (error as Error).message)
+            }
+          }
           const file = isDb ? dbPath : textFile(url.searchParams.get('path') ?? '')
           if (!file) return send(400, 'Invalid path')
           if (isTex) {
