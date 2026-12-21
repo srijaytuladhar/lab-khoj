@@ -269,3 +269,23 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
   /* 16px stops iOS zooming in on focus. */
   input, select, textarea, label input, label select, label textarea { font-size: 16px; }
 }
+
+/* Jobs */
+.column[data-status='saved'] { background: color-mix(in srgb, #8a8a95 10%, var(--column)); }
+.column[data-status='applied'] { background: color-mix(in srgb, #3b74e0 13%, var(--column)); }
+.column[data-status='interview'] { background: color-mix(in srgb, #e08a00 14%, var(--column)); }
+.column[data-status='offer'] { background: color-mix(in srgb, #2e9e57 14%, var(--column)); }
+.column[data-status='discarded'] { background: color-mix(in srgb, #8a8a95 14%, var(--column)); }
+.tag.visa-stated { background: color-mix(in srgb, #2e9e57 16%, var(--surface)); border-color: #2e9e57; color: #2e9e57; }
+.tag.visa-likely { background: color-mix(in srgb, #3b74e0 14%, var(--surface)); border-color: #3b74e0; color: #3b74e0; }
+.tag.visa-weak { background: color-mix(in srgb, #e0b000 16%, var(--surface)); border-color: #c99a00; color: #a07c00; }
+@media (prefers-color-scheme: dark) {
+  .tag.visa-stated { color: #6fd39a; border-color: #3fb26f; }
+  .tag.visa-likely { color: #7fb0ff; border-color: #4a86ee; }
+  .tag.visa-weak { color: #f0cb4d; border-color: #c99a00; }
+}
+
+.card.clickable { cursor: pointer; }
+.card.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tag.match { background: color-mix(in srgb, #8a63d2 16%, var(--surface)); border-color: #8a63d2; color: #8a63d2; }
+@media (prefers-color-scheme: dark) { .tag.match { color: #bfa3f2; border-color: #9a78e0; } }

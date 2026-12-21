@@ -1,0 +1,140 @@
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { setJobStatus } from '../lib/store'
+import { JOB_SPONSORSHIP_LABELS, JOB_STATUSES, JOB_STATUS_LABELS, type Job, type JobStatus } from '../lib/types'
+
+function CardBody({ job }: { job: Job }) {
+  return (
+    <>
+      <div className="card-title">{job.title}</div>
+      <div>{job.company}</div>
+      {job.location && <div className="muted small">{job.location}</div>}
+      <div className="card-meta">
+        <span className="muted small">{job.applied_date ? `Applied ${job.applied_date}` : job.posted_date ? `Posted ${job.posted_date}` : ''}</span>
+        <span className="tags">
+          {job.country && <span className="tag">{job.country}</span>}
+          {job.remote && <span className="tag">{job.remote}</span>}
+          {job.match_score !== null && <span className="tag match">Match {job.match_score}%</span>}
+          <span className={`tag visa-${job.sponsorship}`}>{JOB_SPONSORSHIP_LABELS[job.sponsorship]}</span>
+        </span>
+      </div>
+      {job.salary && <div className="muted small">{job.salary}</div>}
+      {job.notes && <div className="muted small card-notes">{job.notes}</div>}
+    </>
+  )
+}
+
+function JobCard({ job }: { job: Job }) {
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: job.id })
+  const navigate = useNavigate()
+  const open = () => navigate(`/jobs/${job.id}`)
+  // A click opens the job page; a drag (six pixels or more) moves the card instead.
+  return (
+    <article
+      ref={setNodeRef}
+      className={`card clickable${isDragging ? ' dragging' : ''}`}
+      tabIndex={0}
+      role="link"
+      aria-label={`${job.title} at ${job.company}`}
+      onClick={open}
+      onKeyDown={(e) => e.key === 'Enter' && open()}
+      {...listeners}
+    >
+      <CardBody job={job} />
+    </article>
+  )
+}
+
+function JobColumn({ status, jobs, collapsed, onToggle }: {
+  status: JobStatus
+  jobs: Job[]
+  collapsed: boolean
+  onToggle: () => void
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: status })
+  return (
+    <section ref={setNodeRef} className={`column${collapsed ? ' collapsed' : ''}${isOver ? ' over' : ''}`} data-status={status}>
+      <button className="column-head" onClick={onToggle} aria-expanded={!collapsed}>
+        <span>{JOB_STATUS_LABELS[status]}</span>
+        <span className="count">{jobs.length}</span>
+      </button>
+      {!collapsed && <div className="column-body">{jobs.map((job) => <JobCard key={job.id} job={job} />)}</div>}
+    </section>
+  )
+}
+
+/** Drag a job between columns; the new status is saved to the database. */
+export default function JobsBoard({ jobs, onError, onReload }: {
+  jobs: Job[]
+  onError: (message: string) => void
+  onReload: () => void
+}) {
+  const [collapsed, setCollapsed] = useState<Set<JobStatus>>(new Set(['rejected', 'discarded']))
+  const [dragged, setDragged] = useState<Job | null>(null)
+  const [moving, setMoving] = useState<{ id: number; status: JobStatus } | null>(null)
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  )
+
+  // Drop the optimistic move once fresh data has arrived.
+  useEffect(() => setMoving(null), [jobs])
+
+  const shown = jobs.map((j) => (j.id === moving?.id ? { ...j, status: moving.status } : j))
+
+  async function drop({ active, over }: DragEndEvent) {
+    setDragged(null)
+    const job = jobs.find((j) => j.id === active.id)
+    const status = over?.id as JobStatus | undefined
+    if (!job || !status || status === job.status) return
+    setMoving({ id: job.id, status })
+    onError('')
+    try {
+      await setJobStatus(job.id, status)
+    } catch (e) {
+      onError((e as Error).message)
+      setMoving(null)
+      onReload()
+    }
+  }
+
+  const toggle = (status: JobStatus) =>
+    setCollapsed((current) => {
+      const next = new Set(current)
+      if (!next.delete(status)) next.add(status)
+      return next
+    })
+
+  return (
+    <DndContext
+      sensors={sensors}
+      onDragStart={({ active }) => setDragged(jobs.find((j) => j.id === active.id) ?? null)}
+      onDragCancel={() => setDragged(null)}
+      onDragEnd={drop}
+    >
+      <div className="board">
+        {JOB_STATUSES.map((status) => (
+          <JobColumn
+            key={status}
+            status={status}
+            jobs={shown.filter((j) => j.status === status)}
+            collapsed={collapsed.has(status)}
+            onToggle={() => toggle(status)}
+          />
+        ))}
+      </div>
+      <DragOverlay dropAnimation={null}>{dragged && <article className="card overlay"><CardBody job={dragged} /></article>}</DragOverlay>
+    </DndContext>
+  )
+}

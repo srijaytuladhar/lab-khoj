@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameS
 import { basename, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DATA, openDb } from './db-init.mjs'
-import { CONNECTION_STATUSES, STATUSES, applicationFolder } from '../web/src/lib/shared.mjs'
+import { CONNECTION_STATUSES, JOB_SPONSORSHIP, JOB_STATUSES, STATUSES, applicationFolder, jobFolder } from '../web/src/lib/shared.mjs'
 
 const USAGE = `lk list [--status <status>]
 lk show <id>
@@ -14,7 +14,12 @@ lk messages <id>   (the conversation with that professor, oldest first; "me" is 
 lk connections [--status <connection status>]
 lk add-connection --person <name> [--role] [--country AE] [--status not_sent] [--date YYYY-MM-DD] [--notes] [--url]
 lk update-connection <id> [--person] [--role] [--country] [--status] [--date] [--notes] [--url]
-lk import-connections <file.json>   (an array of connection rows; only into an empty table)`
+lk import-connections <file.json>   (an array of connection rows; only into an empty table)
+lk jobs [--status <job status>]
+lk add-job --title <t> --company <c> [--location] [--country AU] [--url] [--source] [--posted YYYY-MM-DD] [--status saved] [--sponsorship stated|likely|weak|unknown] [--visa "evidence"] [--remote remote|hybrid|onsite] [--salary] [--level] [--notes]
+lk update-job <id> [--title] [--company] [--location] [--country] [--url] [--source] [--posted] [--status] [--sponsorship] [--visa] [--remote] [--salary] [--level] [--notes] [--applied YYYY-MM-DD] [--score 0-100]
+lk delete-job <id>   (the folder moves to data/jobs/_trash/)
+lk import-jobs <file.json>   (an array of job rows; jobs whose url is already stored are skipped)`
 
 // CLI flag → column
 const FIELDS = {
@@ -188,15 +193,120 @@ const commands = {
   },
 }
 
+const JOB_COLUMNS = {
+  title: 'title', company: 'company', location: 'location', country: 'country', url: 'url', source: 'source',
+  posted: 'posted_date', status: 'status', sponsorship: 'sponsorship', visa: 'visa_note', remote: 'remote',
+  salary: 'salary', level: 'level', notes: 'notes', applied: 'applied_date', score: 'match_score',
+}
+const REMOTE = ['remote', 'hybrid', 'onsite']
+const isDate = (t) => /^\d{4}-\d{2}-\d{2}$/.test(t) && new Date(`${t}T00:00:00Z`).toJSON()?.slice(0, 10) === t
+
+function jobColumns(flags) {
+  const out = {}
+  for (const [flag, value] of Object.entries(flags)) {
+    if (!Object.hasOwn(JOB_COLUMNS, flag)) throw new Error(`--${flag} does not apply to jobs`)
+    const text = value.trim()
+    if ((flag === 'title' || flag === 'company') && !text) throw new Error(`--${flag} cannot be empty`)
+    if (flag === 'status' && !JOB_STATUSES.includes(text)) throw new Error(`--status must be one of: ${JOB_STATUSES.join(', ')}`)
+    if (flag === 'sponsorship' && !JOB_SPONSORSHIP.includes(text)) throw new Error(`--sponsorship must be one of: ${JOB_SPONSORSHIP.join(', ')}`)
+    if (flag === 'remote' && text && !REMOTE.includes(text)) throw new Error(`--remote must be one of: ${REMOTE.join(', ')}`)
+    if ((flag === 'posted' || flag === 'applied') && text && !isDate(text)) throw new Error(`--${flag} must be a real date in YYYY-MM-DD form`)
+    if (flag === 'score' && text && !(/^\d+$/.test(text) && Number(text) <= 100)) throw new Error('--score must be a whole number from 0 to 100')
+    out[JOB_COLUMNS[flag]] = flag === 'score' ? (text ? Number(text) : null) : flag === 'country' ? text.toUpperCase() || null : text || null
+  }
+  return out
+}
+
+/** Every job gets a folder under data/ for its description, match notes, CV and cover letter. */
+function ensureJobFolder(db, id) {
+  const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id)
+  if (!job || job.folder) return job
+  const folder = jobFolder(id, job.company, job.title)
+  mkdirSync(join(DATA, folder), { recursive: true })
+  db.prepare('UPDATE jobs SET folder = ? WHERE id = ?').run(folder, id)
+  return { ...job, folder }
+}
+
+Object.assign(commands, {
+  jobs(db, _id, { status, ...rest }) {
+    if (Object.keys(rest).length) throw new Error('jobs only accepts --status')
+    if (status !== undefined) jobColumns({ status })
+    return db.prepare(`SELECT * FROM jobs ${status ? 'WHERE status = ?' : ''} ORDER BY id`).all(...(status ? [status] : []))
+  },
+
+  'add-job'(db, _id, flags) {
+    const values = jobColumns(flags)
+    if (!values.title || !values.company) throw new Error('add-job needs --title and --company')
+    const names = Object.keys(values)
+    try {
+      const id = Number(db.prepare(`INSERT INTO jobs (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`)
+        .run(...Object.values(values)).lastInsertRowid)
+      return ensureJobFolder(db, id)
+    } catch (e) {
+      if (String(e.message).includes('UNIQUE')) throw new Error('A job with this --url is already stored')
+      throw e
+    }
+  },
+
+  'update-job'(db, id, flags) {
+    if (!Object.keys(flags).length) throw new Error('Nothing to update')
+    const values = jobColumns(flags)
+    const sets = Object.keys(values).map((k) => `${k} = ?`).join(', ')
+    const result = db.prepare(`UPDATE jobs SET ${sets}, updated_at = datetime('now') WHERE id = ?`).run(...Object.values(values), id)
+    if (!result.changes) throw new Error(`No job with id ${id}`)
+    return ensureJobFolder(db, id)
+  },
+
+  'delete-job'(db, id, flags) {
+    if (Object.keys(flags).length) throw new Error('delete-job takes no flags')
+    const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id)
+    if (!job) throw new Error(`No job with id ${id}`)
+    const trash = join(DATA, 'jobs', '_trash')
+    mkdirSync(trash, { recursive: true })
+    let target = join(trash, job.folder ? basename(job.folder) : String(id))
+    if (existsSync(target)) target += `-${Date.now()}`
+    const source = job.folder ? join(DATA, job.folder) : ''
+    if (source && existsSync(source)) renameSync(source, target)
+    else mkdirSync(target)
+    writeFileSync(join(target, 'record.json'), JSON.stringify(job, null, 2))
+    db.prepare('DELETE FROM jobs WHERE id = ?').run(id)
+    return { deleted: id, trash: `jobs/_trash/${basename(target)}` }
+  },
+
+  'import-jobs'(db, _id, flags, file) {
+    if (Object.keys(flags).length || !file) throw new Error('import-jobs takes one JSON file and no flags')
+    const rows = JSON.parse(readFileSync(file, 'utf8'))
+    if (!Array.isArray(rows)) throw new Error('The file must contain a JSON array')
+    const insert = db.prepare(`INSERT OR IGNORE INTO jobs (title, company, location, country, url, source, posted_date, status,
+      sponsorship, visa_note, remote, salary, level, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    let added = 0
+    db.transaction(() => {
+      rows.forEach((r, i) => {
+        if (!r.title || !r.company) throw new Error(`Row ${i + 1} needs title and company`)
+        const status = r.status ?? 'saved'
+        const sponsorship = r.sponsorship ?? 'unknown'
+        if (!JOB_STATUSES.includes(status)) throw new Error(`Row ${i + 1}: bad status "${status}"`)
+        if (!JOB_SPONSORSHIP.includes(sponsorship)) throw new Error(`Row ${i + 1}: bad sponsorship "${sponsorship}"`)
+        if (r.remote && !REMOTE.includes(r.remote)) throw new Error(`Row ${i + 1}: bad remote "${r.remote}"`)
+        const result = insert.run(r.title, r.company, r.location ?? null, r.country?.toUpperCase() ?? null, r.url ?? null, r.source ?? null,
+          r.posted_date ?? null, status, sponsorship, r.visa_note ?? null, r.remote ?? null, r.salary ?? null, r.level ?? null, r.notes ?? null)
+        if (result.changes) ensureJobFolder(db, Number(result.lastInsertRowid))
+        added += result.changes
+      })
+    })()
+    return { imported: added, skipped_duplicates: rows.length - added }
+  },
+})
+
 try {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: Object.fromEntries([...Object.keys(FIELDS), 'person', 'role', 'country'].map((flag) => [flag, { type: 'string' }])),
+    options: Object.fromEntries([...Object.keys(FIELDS), ...Object.keys(JOB_COLUMNS), 'person', 'role', 'country'].map((flag) => [flag, { type: 'string' }])),
   })
   const [name, rawId, ...extra] = positionals
   if (!Object.hasOwn(commands, name ?? '')) throw new Error(`Usage:\n${USAGE}`)
-  const needsId = ['show', 'update', 'delete', 'update-connection', 'messages'].includes(name)
-  if (extra.length || (!needsId && name !== 'import-connections' && rawId !== undefined)) throw new Error(`Unexpected argument. Usage:\n${USAGE}`)
+  const needsId = ['show', 'update', 'delete', 'update-connection', 'update-job', 'delete-job', 'messages'].includes(name)
+  if (extra.length || (!needsId && name !== 'import-connections' && name !== 'import-jobs' && rawId !== undefined)) throw new Error(`Unexpected argument. Usage:\n${USAGE}`)
   const id = Number(rawId)
   if (needsId && !Number.isInteger(id)) throw new Error(`${name} needs a numeric id`)
   if ((name === 'show' || name === 'delete') && Object.keys(values).length) throw new Error(`${name} takes no flags`)

@@ -3,7 +3,7 @@
 import initSqlJs, { type Database, type SqlValue } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
 import { applicationFolder } from './shared.mjs'
-import type { Application, Connection, ConnectionStatus, Message, NewApplication, NewConnection, Status, StatusChange, TextFile } from './types'
+import type { Application, Connection, ConnectionStatus, Job, JobStatus, Message, NewApplication, NewConnection, Status, StatusChange, TextFile } from './types'
 
 export class MissingDbError extends Error {}
 /** The file changed on disk since it was read. */
@@ -243,6 +243,24 @@ export function createConnection(input: NewConnection) {
 
 export const setConnectionStatus = (id: number, status: ConnectionStatus) =>
   updateConnection(id, { connection_status: status })
+
+// ---------- jobs ----------
+
+export const listJobs = () => read((db) => rows<Job>(db, 'SELECT * FROM jobs ORDER BY match_score IS NULL, match_score DESC, id DESC'))
+
+export const getJob = (id: number) => read((db) => rows<Job>(db, 'SELECT * FROM jobs WHERE id = ?', [id])[0] ?? null)
+
+/** Moves a job to another column. Applying stamps today's date once. */
+export function setJobStatus(id: number, status: JobStatus) {
+  return mutate((db) => {
+    db.run(
+      `UPDATE jobs SET status = ?, updated_at = datetime('now'),
+         applied_date = CASE WHEN ? = 'applied' AND applied_date IS NULL THEN date('now') ELSE applied_date END
+       WHERE id = ?`,
+      [status, status, id],
+    )
+  })
+}
 
 // ---------- backup ----------
 

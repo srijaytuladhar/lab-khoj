@@ -170,7 +170,7 @@ function cvBlocks(lines: string[]): string {
   return out.join('\n\n')
 }
 
-export function cvTex(markdown: string) {
+export function cvTex(markdown: string, headline = 'PhD applicant in Computer Science \\textbar{} Privacy-preserving federated learning for fraud detection in real-time account-to-account payments') {
   const lines = markdown.replace(/\r/g, '').split('\n')
   const name = lines.find((l) => l.startsWith('# '))?.slice(2).trim() ?? 'Curriculum Vitae'
   const start = lines.findIndex((l) => l.startsWith('## '))
@@ -206,11 +206,43 @@ export function cvTex(markdown: string) {
 
 \begin{center}
   {\Huge\bfseries ` + escape(name) + String.raw`\par}\vspace{6pt}
-  {\large PhD applicant in Computer Science \textbar{} Privacy-preserving federated learning for fraud detection in real-time account-to-account payments\par}\vspace{6pt}
+  {\large ` + headline + String.raw`\par}\vspace{6pt}
   ` + contact.split(' · ').map((part) => `\\mbox{${inline(part.trim())}}`).join(' \\;\\textbar\\; ') + String.raw`
 \end{center}
 
 ` + cvBlocks(lines.slice(start)) + '\n\n\\end{document}\n'
+}
+
+/** A cover letter: name and contact line as in the CV, then the letter as plain paragraphs. */
+export function letterTex(markdown: string) {
+  const lines = markdown.replace(/\r/g, '').split('\n')
+  const name = lines.find((l) => l.startsWith('# '))?.slice(2).trim() ?? ''
+  const headEnd = lines.findIndex((l) => l.trim() && !l.startsWith('# '))
+  const contact = headEnd >= 0 ? lines[headEnd].trim() : ''
+  const body = lines.slice(headEnd >= 0 ? headEnd + 1 : 1)
+
+  return String.raw`\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,urlcolor=NavyBlue,linkcolor=NavyBlue]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{9pt}
+\linespread{1.08}
+\setlength{\emergencystretch}{3em}
+
+\begin{document}
+
+{\LARGE\bfseries ` + escape(name) + String.raw`\par}\vspace{3pt}
+{\small ` + contact.split(' · ').map((part) => `\\mbox{${inline(part.trim())}}`).join(' \\;\\textbar\\; ') + String.raw`\par}
+\vspace{2pt}\noindent\rule{\textwidth}{0.4pt}
+
+\vspace{6pt}
+` + blocks(body) + '\n\n\\end{document}\n'
 }
 
 /** A server started before MiKTeX was installed has no pdflatex on its PATH, so look in the usual per-user and system folders too. */

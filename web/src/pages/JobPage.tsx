@@ -1,0 +1,88 @@
+import { useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import DocumentView from '../components/DocumentView'
+import JobDownload from '../components/JobDownload'
+import LoadState from '../components/LoadState'
+import { getJob, setJobStatus } from '../lib/store'
+import { JOB_SPONSORSHIP_LABELS, JOB_STATUSES, JOB_STATUS_LABELS, type JobStatus } from '../lib/types'
+import { useLive } from '../lib/useLive'
+
+const TABS = [
+  { key: 'description', label: 'Description', file: 'description.md' },
+  { key: 'match', label: 'Match', file: 'match.md' },
+  { key: 'cv', label: 'CV', file: 'cv.md' },
+  { key: 'cover-letter', label: 'Cover letter', file: 'cover-letter.md' },
+] as const
+
+const HEADLINE = 'Software engineer, payments and distributed systems'
+
+export default function JobPage() {
+  const id = Number(useParams().id)
+  const { data: job, error } = useLive(() => getJob(id), (path) => path === 'labkhoj.db', `job-${id}`)
+  const [params, setParams] = useSearchParams()
+  const [saveError, setSaveError] = useState('')
+
+  if (job === undefined) return <LoadState error={error} />
+  if (!job) return <p className="empty">This job does not exist. <Link to="/jobs">Back to the jobs board</Link></p>
+
+  const tab = TABS.find((t) => t.key === params.get('tab')) ?? TABS[0]
+  const path = `${job.folder}/${tab.file}`
+  const posting = job.url && /^https?:\/\//i.test(job.url) ? job.url : null
+
+  return (
+    <div className="page">
+      <Link to="/jobs" className="small">← Jobs</Link>
+      <header className="app-head">
+        <div>
+          <h1>{job.title}</h1>
+          <p>
+            <strong>{job.company}</strong>
+            {job.location && <> · {job.location}</>}
+            {posting && <> · <a href={posting} target="_blank" rel="noreferrer">Open the posting</a></>}
+          </p>
+          <p className="tags">
+            {job.country && <span className="tag">{job.country}</span>}
+            {job.remote && <span className="tag">{job.remote}</span>}
+            {job.level && <span className="tag">{job.level}</span>}
+            {job.match_score !== null && <span className="tag match">Match {job.match_score}%</span>}
+            <span className={`tag visa-${job.sponsorship}`}>{JOB_SPONSORSHIP_LABELS[job.sponsorship]}</span>
+          </p>
+          {job.visa_note && <p className="muted small">Visa: {job.visa_note}</p>}
+          {job.notes && <p className="muted small">{job.notes}</p>}
+          <p className="muted small">
+            {[job.salary, job.posted_date && `Posted ${job.posted_date}`, job.applied_date && `Applied ${job.applied_date}`, job.source && `Found on ${job.source}`]
+              .filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <label className="status">
+          Status
+          <select
+            value={job.status}
+            onChange={(e) => void setJobStatus(job.id, e.target.value as JobStatus).then(() => setSaveError(''), (err: Error) => setSaveError(err.message))}
+          >
+            {JOB_STATUSES.map((s) => <option key={s} value={s}>{JOB_STATUS_LABELS[s]}</option>)}
+          </select>
+        </label>
+      </header>
+      {saveError && <p className="error">{saveError}</p>}
+
+      <div className="tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.key} role="tab" aria-selected={t.key === tab.key} onClick={() => setParams({ tab: t.key }, { replace: true })}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <DocumentView
+        key={path}
+        path={path}
+        missing={<>Not written yet. Run <code>/tailor-job {job.id}</code> in Claude Code.</>}
+        editable={tab.key === 'cv' || tab.key === 'cover-letter'}
+        actions={(text) =>
+          tab.key === 'cv' || tab.key === 'cover-letter'
+            ? <JobDownload path={path} kind={tab.key === 'cv' ? 'CV' : 'Cover-letter'} company={job.company} headline={HEADLINE} text={text} />
+            : null}
+      />
+    </div>
+  )
+}

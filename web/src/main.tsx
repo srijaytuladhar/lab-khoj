@@ -4,6 +4,7 @@ import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-
 import ApplicationPage from './pages/Application'
 import Board from './pages/Board'
 import Connections from './pages/Connections'
+import JobPage from './pages/JobPage'
 import Jobs from './pages/Jobs'
 import Prompt from './pages/Prompt'
 import Print from './pages/Print'
@@ -111,6 +112,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/" element={<Layout><Board /></Layout>} />
         <Route path="/app/:id" element={<Layout><ApplicationPage /></Layout>} />
         <Route path="/jobs" element={<Layout><Jobs /></Layout>} />
+        <Route path="/jobs/:id" element={<Layout><JobPage /></Layout>} />
         <Route path="/prompt" element={<Layout><Prompt /></Layout>} />
         <Route path="/profile" element={<Layout><Profile /></Layout>} />
         <Route path="/connections" element={<Layout><Connections /></Layout>} />

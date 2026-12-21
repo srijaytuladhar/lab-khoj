@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 import { exportData, importData } from './vite-backup'
-import { compileTex, cvTex, proposalTex } from './vite-latex'
+import { compileTex, cvTex, letterTex, proposalTex } from './vite-latex'
 import { paired } from './vite-plugin-lan'
 
 const KEEP_BACKUPS = 20
@@ -96,11 +96,15 @@ export default function labkhoj(): Plugin {
           if (!file) return send(400, 'Invalid path')
           if (isTex) {
             if (req.method !== 'GET') return send(405, 'Method not allowed')
-            if (!/(cv|proposal)\.md$/.test(file) || !fs.existsSync(file)) return send(404, 'No CV or proposal here')
+            if (!/(cv|proposal|cover-letter)\.md$/.test(file) || !fs.existsSync(file)) return send(404, 'No CV, proposal or cover letter here')
             const profile = path.join(data, 'profile', 'profile.md')
             const contact = fs.existsSync(profile) ? fs.readFileSync(profile, 'utf8') : ''
             const markdown = fs.readFileSync(file, 'utf8')
-            const tex = file.endsWith('cv.md') ? cvTex(markdown) : proposalTex(markdown, {
+            // A job's CV gets a headline from the page instead of the PhD one.
+            const headline = url.searchParams.get('headline')
+            const tex = file.endsWith('cover-letter.md') ? letterTex(markdown)
+              : file.endsWith('cv.md') ? (headline ? cvTex(markdown, headline.replace(/[\\{}$&#%_~^]/g, ' ')) : cvTex(markdown))
+              : proposalTex(markdown, {
               university: url.searchParams.get('university') ?? undefined,
               professor: url.searchParams.get('professor') ?? undefined,
               department: url.searchParams.get('department') ?? undefined,

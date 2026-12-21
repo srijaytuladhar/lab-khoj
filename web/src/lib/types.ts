@@ -1,6 +1,6 @@
-import { CONNECTION_STATUSES, STATUSES } from './shared.mjs'
+import { CONNECTION_STATUSES, JOB_SPONSORSHIP, JOB_STATUSES, STATUSES } from './shared.mjs'
 
-export { CONNECTION_STATUSES, STATUSES }
+export { CONNECTION_STATUSES, JOB_SPONSORSHIP, JOB_STATUSES, STATUSES }
 export type Status = (typeof STATUSES)[number]
 
 export const STATUS_LABELS: Record<Status, string> = {
@@ -98,6 +98,49 @@ export interface Connection {
   response_received: 0 | 1
   notes: string | null
   linkedin_url: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type JobStatus = (typeof JOB_STATUSES)[number]
+export type JobSponsorship = (typeof JOB_SPONSORSHIP)[number]
+
+export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
+  saved: 'Saved',
+  applied: 'Applied',
+  response_received: 'Response Received',
+  interview: 'Interview',
+  offer: 'Offer',
+  rejected: 'Rejected',
+  discarded: 'Discarded',
+}
+
+export const JOB_SPONSORSHIP_LABELS: Record<JobSponsorship, string> = {
+  stated: 'Visa stated',
+  likely: 'Visa likely',
+  weak: 'Visa weak signal',
+  unknown: 'Visa unknown',
+}
+
+export interface Job {
+  id: number
+  title: string
+  company: string
+  location: string | null
+  country: string | null
+  url: string | null
+  source: string | null
+  posted_date: string | null
+  status: JobStatus
+  sponsorship: JobSponsorship
+  visa_note: string | null
+  remote: 'remote' | 'hybrid' | 'onsite' | null
+  salary: string | null
+  level: string | null
+  notes: string | null
+  applied_date: string | null
+  folder: string | null
+  match_score: number | null
   created_at: string
   updated_at: string
 }

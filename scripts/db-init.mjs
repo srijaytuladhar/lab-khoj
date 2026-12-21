@@ -3,7 +3,7 @@ import Database from 'better-sqlite3'
 import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { CONNECTION_STATUSES, STATUSES } from '../web/src/lib/shared.mjs'
+import { CONNECTION_STATUSES, JOB_SPONSORSHIP, JOB_STATUSES, STATUSES } from '../web/src/lib/shared.mjs'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const DATA = join(ROOT, 'data')
@@ -58,6 +58,30 @@ CREATE TABLE IF NOT EXISTS connections (
   created_at        TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS jobs (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  title         TEXT NOT NULL,
+  company       TEXT NOT NULL,
+  location      TEXT,
+  country       TEXT,             -- ISO 3166 alpha-2
+  url           TEXT UNIQUE,      -- the posting; also stops the same job being added twice
+  source        TEXT,             -- where it was found, e.g. greenhouse, linkedin
+  posted_date   TEXT,             -- ISO date
+  status        TEXT NOT NULL DEFAULT 'saved'
+                CHECK (status IN (${JOB_STATUSES.map((s) => `'${s}'`).join(',')})),
+  sponsorship   TEXT NOT NULL DEFAULT 'unknown'
+                CHECK (sponsorship IN (${JOB_SPONSORSHIP.map((s) => `'${s}'`).join(',')})),
+  visa_note     TEXT,             -- the sentence or reason that points to visa help
+  remote        TEXT CHECK (remote IN ('remote','hybrid','onsite')),
+  salary        TEXT,
+  level         TEXT,
+  notes         TEXT,
+  applied_date  TEXT,             -- ISO date
+  folder        TEXT,             -- e.g. jobs/3-adyen-java-software-engineer-payments
+  match_score   INTEGER CHECK (match_score BETWEEN 0 AND 100),  -- Claude's estimate against the profile
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `
 
 export function openDb({ create = false } = {}) {
@@ -96,6 +120,10 @@ export function initDb() {
   const db = openDb({ create: true })
   db.exec(SCHEMA)
   const upgraded = upgradeStatuses(db)
+  // Databases made before the job folders existed.
+  const jobColumns = db.prepare('PRAGMA table_info(jobs)').all().map((c) => c.name)
+  if (!jobColumns.includes('folder')) db.exec('ALTER TABLE jobs ADD COLUMN folder TEXT')
+  if (!jobColumns.includes('match_score')) db.exec('ALTER TABLE jobs ADD COLUMN match_score INTEGER CHECK (match_score BETWEEN 0 AND 100)')
   db.close()
   return { ok: true, db: 'data/labkhoj.db', created, upgraded }
 }

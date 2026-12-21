@@ -9,6 +9,8 @@ The schema lives in `scripts/db-init.mjs`.
 
 **messages**: `id`, `application_id`, `direction` (`me` = the applicant, `them` = the professor), `body`, `sent_at` (UTC), `created_at`. The user logs them in the app's Conversation tab; read them with `lk messages <id>` before drafting a follow-up.
 
+**jobs**: `id`, `title`, `company`, `location`, `country` (ISO alpha-2), `url` (unique), `source`, `posted_date`, `status`, `sponsorship` (`stated`, `likely`, `weak`, `unknown`), `visa_note` (the evidence), `remote` (`remote`, `hybrid`, `onsite`), `salary`, `level`, `notes`, `applied_date`, `folder`, `match_score` (0-100, Claude's estimate), `created_at`, `updated_at`. Job statuses: `saved`, `applied`, `response_received`, `interview`, `offer`, `rejected`, `discarded`. Found with the Apify connector, shown on the Jobs board.
+
 ## Statuses
 | Status | Meaning |
 |---|---|
@@ -27,6 +29,11 @@ npm run lk -- show <id>          # record, document list, status history
 npm run lk -- add --university "..." --professor "..." [--email] [--date] [--area] [--dept] [--url] [--notes]
 npm run lk -- update <id> [--status] [--date] [--email] [--notes] [--university] [--professor] [--area] [--dept] [--url]
 npm run lk -- messages <id>      # the conversation log, oldest first (read-only)
+npm run lk -- jobs [--status saved]
+npm run lk -- add-job --title "..." --company "..." [--location] [--country] [--url] [--source] [--posted] [--status] [--sponsorship] [--visa] [--remote] [--salary] [--level] [--notes]
+npm run lk -- update-job <id> [same flags, plus --applied YYYY-MM-DD]
+npm run lk -- delete-job <id>           # the folder moves to data/jobs/_trash/
+npm run lk -- import-jobs <file.json>   # array of job rows; rows whose url is already stored are skipped
 npm run lk -- delete <id>        # documents move to data/applications/_trash/
 ```
 `add` creates the folder and copies the master `cv.md` and `proposal.md` into it. Passing `--notes ""` clears a field. Run these from the Bash tool; in PowerShell, quote the separator (`npm run lk '--' list`).
@@ -34,6 +41,7 @@ npm run lk -- delete <id>        # documents move to data/applications/_trash/
 ## Files
 ```
 data/profile/       profile.md  cv.md  proposal.md  improvement-log.md
+data/jobs/<id>-<slug>/   description.md  match.md  cv.md  cover-letter.md  (PDFs and .tex are built when the user clicks Download)
 data/applications/<id>-<slug>/
                     professor.md  proposal.md  cv.md  email.md  (first line "Subject: ...")
 data/backups/       last 20 copies of the DB, taken before each save from the app
