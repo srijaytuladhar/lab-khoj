@@ -48,6 +48,17 @@ Put the phone on the same Wi-Fi and open the address shown in the terminal, such
 ## Saving a PDF
 **Download PDF** opens a print view and the print dialog. Choose **Save as PDF** and turn off **Headers and footers**. The suggested name is `<Lastname>_<University>_<CV|Proposal>`.
 
+## PDF export needs LaTeX
+The PDF export compiles LaTeX with `pdflatex`. Without it the app shows `PDF failed: Error: pdflatex could not run: spawn pdflatex ENOENT`.
+
+1. Install MiKTeX:
+   ```
+   winget install MiKTeX.MiKTeX
+   ```
+2. In MiKTeX Console, set **Install missing packages on-the-fly** to **Yes**. Otherwise the first export can stall on a package prompt.
+3. Close the terminal and stop the dev server, then start `npm run dev` again so it picks up the new PATH.
+4. Check with `pdflatex --version`.
+
 ## Command line
 ```
 npm run lk -- list
