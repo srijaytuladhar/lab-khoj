@@ -34,6 +34,14 @@ CREATE TABLE IF NOT EXISTS status_history (
   to_status      TEXT NOT NULL,
   changed_at     TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS messages (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  direction      TEXT NOT NULL CHECK (direction IN ('me','them')),
+  body           TEXT NOT NULL,
+  sent_at        TEXT NOT NULL DEFAULT (datetime('now')),  -- UTC
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS connections (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
   sn                INTEGER,          -- serial number in the source sheet

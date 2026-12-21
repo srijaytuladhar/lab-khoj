@@ -7,6 +7,8 @@ The schema lives in `scripts/db-init.mjs`.
 
 **status_history**: `id`, `application_id`, `from_status` (empty on creation), `to_status`, `changed_at` (UTC).
 
+**messages**: `id`, `application_id`, `direction` (`me` = the applicant, `them` = the professor), `body`, `sent_at` (UTC), `created_at`. The user logs them in the app's Conversation tab; read them with `lk messages <id>` before drafting a follow-up.
+
 ## Statuses
 | Status | Meaning |
 |---|---|
@@ -24,6 +26,7 @@ npm run lk -- list [--status sent]
 npm run lk -- show <id>          # record, document list, status history
 npm run lk -- add --university "..." --professor "..." [--email] [--date] [--area] [--dept] [--url] [--notes]
 npm run lk -- update <id> [--status] [--date] [--email] [--notes] [--university] [--professor] [--area] [--dept] [--url]
+npm run lk -- messages <id>      # the conversation log, oldest first (read-only)
 npm run lk -- delete <id>        # documents move to data/applications/_trash/
 ```
 `add` creates the folder and copies the master `cv.md` and `proposal.md` into it. Passing `--notes ""` clears a field. Run these from the Bash tool; in PowerShell, quote the separator (`npm run lk '--' list`).

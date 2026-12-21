@@ -220,6 +220,22 @@ label input, label select, label textarea { color: var(--text); font-size: 0.95r
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 12px 0; flex-wrap: wrap; }
 .tabs button { border: none; background: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); }
 .tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+/* Conversation */
+.conversation { max-width: 46rem; }
+.messages { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 10px; }
+.message { max-width: 85%; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); align-self: flex-start; }
+.message.me { align-self: flex-end; background: color-mix(in srgb, #2f6fe0 14%, var(--surface)); border-color: #2f6fe0; }
+.message.them { background: color-mix(in srgb, #2e9e57 12%, var(--surface)); border-color: #2e9e57; }
+.message-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.message-head .link-button { margin-left: auto; }
+.message-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+.link-button { border: none; background: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.message-form { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+.message-form .row { align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.message-form textarea { width: 100%; resize: vertical; }
+.direction-toggle { display: flex; gap: 4px; }
+.direction-toggle button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.when { font-size: 0.85rem; color: var(--muted); }
 mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .sheet { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 28px; overflow-wrap: anywhere; }
 .subject { border-bottom: 1px solid var(--border); padding-bottom: 8px; font-weight: 600; }

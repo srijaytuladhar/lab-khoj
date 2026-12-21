@@ -3,7 +3,7 @@
 import initSqlJs, { type Database, type SqlValue } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
 import { applicationFolder } from './shared.mjs'
-import type { Application, Connection, ConnectionStatus, NewApplication, NewConnection, Status, StatusChange, TextFile } from './types'
+import type { Application, Connection, ConnectionStatus, Message, NewApplication, NewConnection, Status, StatusChange, TextFile } from './types'
 
 export class MissingDbError extends Error {}
 /** The file changed on disk since it was read. */
@@ -106,8 +106,41 @@ export const getApplication = (id: number) =>
   read((db) => {
     const application = rows<Application>(db, 'SELECT * FROM applications WHERE id = ?', [id])[0] ?? null
     const history = rows<StatusChange>(db, 'SELECT * FROM status_history WHERE application_id = ? ORDER BY id', [id])
-    return { application, history }
+    // A database from before conversations existed has no messages table yet.
+    const hasMessages = rows(db, "SELECT 1 FROM sqlite_master WHERE name = 'messages'").length > 0
+    const messages = hasMessages
+      ? rows<Message>(db, 'SELECT * FROM messages WHERE application_id = ? ORDER BY sent_at, id', [id])
+      : []
+    return { application, history, messages }
   })
+
+const MESSAGES_TABLE = `CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  direction TEXT NOT NULL CHECK (direction IN ('me','them')),
+  body TEXT NOT NULL,
+  sent_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`
+
+/** `sentAt` is a UTC timestamp like "2026-12-21 09:30:00". */
+export function addMessage(applicationId: number, direction: Message['direction'], body: string, sentAt: string) {
+  return mutate((db) => {
+    db.run(MESSAGES_TABLE)
+    db.run('INSERT INTO messages (application_id, direction, body, sent_at) VALUES (?, ?, ?, ?)', [
+      applicationId,
+      direction,
+      body.trim(),
+      sentAt,
+    ])
+  })
+}
+
+export function deleteMessage(id: number) {
+  return mutate((db) => {
+    db.run('DELETE FROM messages WHERE id = ?', [id])
+  })
+}
 
 const nextPosition = (db: Database, status: Status) =>
   rows<{ p: number }>(db, 'SELECT COALESCE(MAX(position), 0) + 1 AS p FROM applications WHERE status = ?', [status])[0]!.p

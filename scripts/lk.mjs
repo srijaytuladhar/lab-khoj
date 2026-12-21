@@ -10,6 +10,7 @@ lk show <id>
 lk add --university <name> --professor <name> [--email] [--date YYYY-MM-DD] [--area] [--dept] [--url] [--notes]
 lk update <id> [--status] [--date] [--email] [--notes] [--university] [--professor] [--area] [--dept] [--url]
 lk delete <id>
+lk messages <id>   (the conversation with that professor, oldest first; "me" is the applicant, "them" the professor)
 lk connections [--status <connection status>]
 lk add-connection --person <name> [--role] [--country AE] [--status not_sent] [--date YYYY-MM-DD] [--notes] [--url]
 lk update-connection <id> [--person] [--role] [--country] [--status] [--date] [--notes] [--url]
@@ -127,6 +128,13 @@ const commands = {
       .all(...(status ? [status] : []))
   },
 
+  // Read-only: messages are logged by the user in the app.
+  messages(db, id, flags) {
+    if (Object.keys(flags).length) throw new Error('messages takes no flags')
+    get(db, id)
+    return db.prepare('SELECT id, direction, body, sent_at FROM messages WHERE application_id = ? ORDER BY sent_at, id').all(id)
+  },
+
   'add-connection'(db, _id, flags) {
     const { person, role, country, status = 'not_sent', date, notes, url, ...rest } = flags
     if (Object.keys(rest).length) throw new Error('add-connection accepts --person --role --country --status --date --notes --url')
@@ -187,7 +195,7 @@ try {
   })
   const [name, rawId, ...extra] = positionals
   if (!Object.hasOwn(commands, name ?? '')) throw new Error(`Usage:\n${USAGE}`)
-  const needsId = ['show', 'update', 'delete', 'update-connection'].includes(name)
+  const needsId = ['show', 'update', 'delete', 'update-connection', 'messages'].includes(name)
   if (extra.length || (!needsId && name !== 'import-connections' && rawId !== undefined)) throw new Error(`Unexpected argument. Usage:\n${USAGE}`)
   const id = Number(rawId)
   if (needsId && !Number.isInteger(id)) throw new Error(`${name} needs a numeric id`)

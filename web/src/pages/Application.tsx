@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import Conversation from '../components/Conversation'
 import DocumentView from '../components/DocumentView'
 import { EmailActions, EmailBody } from '../components/EmailView'
 import LoadState from '../components/LoadState'
@@ -14,6 +15,7 @@ const TABS = [
   { key: 'cv', label: 'CV' },
   { key: 'email', label: 'Email' },
   { key: 'professor', label: 'Professor' },
+  { key: 'conversation', label: 'Conversation' },
 ] as const
 
 export default function ApplicationPage() {
@@ -58,10 +60,13 @@ export default function ApplicationPage() {
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={t.key === tab} onClick={() => setParams({ tab: t.key }, { replace: true })}>
-            {t.label}
+            {t.label}{t.key === 'conversation' && data.messages.length > 0 ? ` (${data.messages.length})` : ''}
           </button>
         ))}
       </div>
+      {tab === 'conversation' ? (
+        <Conversation applicationId={app.id} professor={app.professor_name} messages={data.messages} />
+      ) : (
       <DocumentView
         key={path}
         path={path}
@@ -74,6 +79,7 @@ export default function ApplicationPage() {
           return <PdfButton path={path} text={text} kind={tab === 'cv' ? 'CV' : 'Proposal'} university={app.university} professor={app.professor_name} department={app.department} />
         }}
       />
+      )}
       <Timeline history={data.history} />
     </div>
   )

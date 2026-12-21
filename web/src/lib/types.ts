@@ -30,6 +30,16 @@ export interface Application {
   updated_at: string
 }
 
+/** One message in the conversation with a professor: "me" is the applicant. */
+export interface Message {
+  id: number
+  application_id: number
+  direction: 'me' | 'them'
+  body: string
+  sent_at: string
+  created_at: string
+}
+
 export interface StatusChange {
   id: number
   application_id: number
