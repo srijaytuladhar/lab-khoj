@@ -71,7 +71,7 @@ export default function ApplicationPage() {
         actions={(text) => {
           if (tab === 'email') return <EmailActions text={text} to={app.professor_email} />
           if (tab === 'professor') return null
-          return <PdfButton path={path} kind={tab === 'cv' ? 'CV' : 'Proposal'} university={app.university} professor={app.professor_name} department={app.department} />
+          return <PdfButton path={path} text={text} kind={tab === 'cv' ? 'CV' : 'Proposal'} university={app.university} professor={app.professor_name} department={app.department} />
         }}
       />
       <Timeline history={data.history} />

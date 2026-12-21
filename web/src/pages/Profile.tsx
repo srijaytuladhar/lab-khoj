@@ -30,7 +30,7 @@ export default function Profile() {
         key={path}
         path={path}
         missing={<>Not generated yet. Run <code>{tab.key === 'log' ? '/improve' : '/build-profile'}</code> in Claude Code.</>}
-        actions={() => ('pdf' in tab ? <PdfButton path={path} kind={tab.pdf} /> : null)}
+        actions={(text) => ('pdf' in tab ? <PdfButton path={path} text={text} kind={tab.pdf} /> : null)}
       />
     </div>
   )

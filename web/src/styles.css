@@ -77,6 +77,24 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .sidebar.collapsed nav a { justify-content: center; padding: 8px 0; }
 .nav-icon { flex: none; width: 18px; height: 18px; }
 
+/* Jobs (coming soon) */
+.jobs-page { text-align: center; }
+.soon { padding: 40px 0 28px; display: flex; flex-direction: column; align-items: center; }
+.soon-icon { color: var(--accent); animation: float 3.2s ease-in-out infinite; }
+.soon h1 { font-size: 2rem; margin: 10px 0 0; }
+.soon-line { font-size: 1.15rem; color: var(--muted); margin: 4px 0 0; }
+.dots i { font-style: normal; animation: blink 1.4s infinite both; }
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+.ideas-title { margin: 8px 0 12px; font-size: 0.9rem; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.ideas { list-style: none; padding: 0; margin: 0 0 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; text-align: left; }
+.idea { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 12px 14px; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .soon-icon, .dots i { animation: none; }
+}
+
 /* Prompt */
 .prompt-page { max-width: 46rem; }
 .prompt-mode { margin: 8px 0 12px; }
@@ -202,6 +220,7 @@ label input, label select, label textarea { color: var(--text); font-size: 0.95r
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 12px 0; flex-wrap: wrap; }
 .tabs button { border: none; background: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); }
 .tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .sheet { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 28px; overflow-wrap: anywhere; }
 .subject { border-bottom: 1px solid var(--border); padding-bottom: 8px; font-weight: 600; }
 .editor { width: 100%; min-height: 60vh; font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 13px; resize: vertical; }

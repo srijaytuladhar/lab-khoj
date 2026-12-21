@@ -213,12 +213,22 @@ export function cvTex(markdown: string) {
 ` + cvBlocks(lines.slice(start)) + '\n\n\\end{document}\n'
 }
 
+/** A server started before MiKTeX was installed has no pdflatex on its PATH, so look in the usual per-user and system folders too. */
+function findPdflatex(): string {
+  const local = process.env.LOCALAPPDATA
+  const candidates = [
+    local && path.join(local, 'Programs', 'MiKTeX', 'miktex', 'bin', 'x64', 'pdflatex.exe'),
+    process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'MiKTeX', 'miktex', 'bin', 'x64', 'pdflatex.exe'),
+  ]
+  return candidates.find((c): c is string => !!c && fs.existsSync(c)) ?? 'pdflatex'
+}
+
 export async function compileTex(tex: string) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-tex-'))
   try {
     fs.writeFileSync(path.join(dir, 'document.tex'), tex)
     try {
-      await promisify(execFile)('pdflatex', ['-interaction=nonstopmode', '-halt-on-error', '-no-shell-escape', 'document.tex'], { cwd: dir, timeout: 120_000 })
+      await promisify(execFile)(findPdflatex(), ['-interaction=nonstopmode', '-halt-on-error', '-no-shell-escape', 'document.tex'], { cwd: dir, timeout: 120_000 })
     } catch (error) {
       const log = path.join(dir, 'document.log')
       const reason = fs.existsSync(log) ? /^!.*$/m.exec(fs.readFileSync(log, 'utf8'))?.[0] : undefined
