@@ -1,6 +1,6 @@
-import { STATUSES } from './shared.mjs'
+import { CONNECTION_STATUSES, STATUSES } from './shared.mjs'
 
-export { STATUSES }
+export { CONNECTION_STATUSES, STATUSES }
 export type Status = (typeof STATUSES)[number]
 
 export const STATUS_LABELS: Record<Status, string> = {
@@ -52,4 +52,42 @@ export interface NewApplication {
 export interface TextFile {
   text: string
   version: string
+}
+
+export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number]
+
+export const CONNECTION_STATUS_LABELS: Record<ConnectionStatus, string> = {
+  not_sent: 'Not sent',
+  sent: 'Sent',
+  pending: 'Pending',
+  accepted: 'Accepted',
+  declined: 'Declined',
+}
+
+export interface NewConnection {
+  person: string
+  company_role?: string
+  country?: string
+  connection_status?: ConnectionStatus
+  date?: string
+  linkedin_url?: string
+  notes?: string
+  message_sent?: boolean
+  response_received?: boolean
+}
+
+export interface Connection {
+  id: number
+  sn: number | null
+  person: string
+  company_role: string | null
+  date: string | null
+  message_sent: 0 | 1
+  connection_status: ConnectionStatus
+  country: string | null
+  response_received: 0 | 1
+  notes: string | null
+  linkedin_url: string | null
+  created_at: string
+  updated_at: string
 }

@@ -3,7 +3,7 @@ import Database from 'better-sqlite3'
 import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { STATUSES } from '../web/src/lib/shared.mjs'
+import { CONNECTION_STATUSES, STATUSES } from '../web/src/lib/shared.mjs'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const DATA = join(ROOT, 'data')
@@ -33,6 +33,22 @@ CREATE TABLE IF NOT EXISTS status_history (
   from_status    TEXT,
   to_status      TEXT NOT NULL,
   changed_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS connections (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  sn                INTEGER,          -- serial number in the source sheet
+  person            TEXT NOT NULL,
+  company_role      TEXT,
+  date              TEXT,             -- ISO date the request was sent
+  message_sent      INTEGER NOT NULL DEFAULT 0,
+  connection_status TEXT NOT NULL DEFAULT 'not_sent'
+                    CHECK (connection_status IN (${CONNECTION_STATUSES.map((s) => `'${s}'`).join(',')})),
+  country           TEXT,             -- ISO 3166 alpha-2
+  response_received INTEGER NOT NULL DEFAULT 0,
+  notes             TEXT,
+  linkedin_url      TEXT,
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `
 

@@ -31,6 +31,18 @@ Put the phone on the same Wi-Fi and open the address shown in the terminal, such
 - Your computer must stay on. Press and hold a card to drag it.
 - If the page does not load, allow Node.js through Windows Firewall when Windows asks, and check that the router does not isolate devices.
 
+## Connections
+The left sidebar has two sections: **PhD** (the board and profile) and **Connection** (LinkedIn outreach). Use « to collapse the sidebar. The choice is remembered.
+
+Connections live in the `connections` table of `data/labkhoj.db`. In the app you can search, filter by status or country, change a person's status and tick Messaged or Replied. From the command line:
+
+```
+npm run lk -- connections --status accepted
+npm run lk -- import-connections people.json
+```
+
+`import-connections` only fills an empty table. If you see "connections table is missing", run `npm run db:init` once.
+
 ## Workflow
 
 - [ ] Drop your CV, drafts and notes into `input/` (see `input/README.md`)

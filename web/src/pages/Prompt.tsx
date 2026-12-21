@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import LoadState from '../components/LoadState'
+import { COUNTRIES, connectionPrompt, phdPrompt, profileIsSet, readProfile } from '../lib/prompts'
+import { readFile } from '../lib/store'
+import { useLive } from '../lib/useLive'
+
+type Mode = 'phd' | 'connection'
+
+const JOBS_KEY = 'lk:dream-jobs'
+const DEFAULT_JOBS = ['Software Engineer', 'Data Engineer']
+const OTHER = 'other'
+
+function savedJobs() {
+  try {
+    const jobs = JSON.parse(localStorage.getItem(JOBS_KEY) ?? 'null')
+    if (Array.isArray(jobs) && jobs.every((j) => typeof j === 'string')) return jobs as string[]
+  } catch {
+    // fall through to the defaults
+  }
+  return DEFAULT_JOBS
+}
+
+function CountryField({ value, onChange, label }: { value: string; onChange: (country: string) => void; label: string }) {
+  const known = COUNTRIES.some((c) => c.name === value)
+  const [other, setOther] = useState(!known && value !== '')
+  return (
+    <>
+      <label>
+        {label}
+        <select
+          value={other ? OTHER : value}
+          onChange={(e) => {
+            if (e.target.value === OTHER) {
+              setOther(true)
+              onChange('')
+            } else {
+              setOther(false)
+              onChange(e.target.value)
+            }
+          }}
+        >
+          {COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
+          <option value={OTHER}>Other…</option>
+        </select>
+      </label>
+      {other && (
+        <label>
+          Country name
+          <input value={value} placeholder="e.g. Malaysia" onChange={(e) => onChange(e.target.value)} />
+        </label>
+      )}
+    </>
+  )
+}
+
+async function copyText(text: string, fallback: HTMLTextAreaElement | null) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // Not a secure context (for example the phone over plain HTTP): select the text and use the old way.
+    if (!fallback) return false
+    fallback.select()
+    return document.execCommand('copy')
+  }
+}
+
+export default function Prompt() {
+  const { data: profile, error } = useLive(() => readFile('profile/profile.md'), (path) => path === 'profile/profile.md', 'prompt-profile')
+  const [mode, setMode] = useState<Mode>('phd')
+  const [phdCountry, setPhdCountry] = useState('Australia')
+  const [topic, setTopic] = useState<string | null>(null) // null = follow the profile
+  const [jobCountry, setJobCountry] = useState('United Arab Emirates')
+  const [jobs, setJobs] = useState<string[]>(savedJobs)
+  const [newJob, setNewJob] = useState('')
+  const [copied, setCopied] = useState(false)
+  const output = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => localStorage.setItem(JOBS_KEY, JSON.stringify(jobs)), [jobs])
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1800)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  // A missing file is `null` and a failed read is an error; only a loaded result can be judged.
+  if (profile === undefined) return <LoadState error={error} />
+  if (!profileIsSet(profile?.text))
+    return (
+      <div className="page">
+        <h1>Prompt</h1>
+        <p className="warning">
+          Your profile is not set up yet, so there is nothing to build a prompt from. Put your CV and notes in <code>input/</code> and run{' '}
+          <code>/build-profile</code> in Claude Code. This page unlocks once <Link to="/profile">your profile</Link> has your name.
+        </p>
+      </div>
+    )
+
+  const facts = readProfile(profile!.text)
+  const topicValue = topic ?? facts.topic
+  const code = COUNTRIES.find((c) => c.name === jobCountry)?.code ?? ''
+  const prompt =
+    mode === 'phd'
+      ? phdPrompt({ country: phdCountry, topic: topicValue })
+      : connectionPrompt({ country: jobCountry, jobs, countryCode: code })
+
+  const addJob = () => {
+    const job = newJob.trim()
+    if (job && !jobs.some((j) => j.toLowerCase() === job.toLowerCase())) setJobs([...jobs, job])
+    setNewJob('')
+  }
+
+  return (
+    <div className="page prompt-page">
+      <h1>Prompt</h1>
+      <p className="muted">Fill in the form, then copy the prompt into Claude Code in this folder.</p>
+      <div className="view-toggle prompt-mode" role="group" aria-label="Prompt type">
+        <button className={mode === 'phd' ? 'primary' : ''} aria-pressed={mode === 'phd'} onClick={() => setMode('phd')}>PhD</button>
+        <button className={mode === 'connection' ? 'primary' : ''} aria-pressed={mode === 'connection'} onClick={() => setMode('connection')}>Connection</button>
+      </div>
+
+      <form className="prompt-form" onSubmit={(e) => e.preventDefault()}>
+        {mode === 'phd' ? (
+          <>
+            <CountryField label="Country" value={phdCountry} onChange={setPhdCountry} />
+            <label>
+              Research topic (from your profile)
+              <textarea rows={3} value={topicValue} onChange={(e) => setTopic(e.target.value)} />
+            </label>
+            {topic !== null && topic !== facts.topic && (
+              <div className="row"><button type="button" onClick={() => setTopic(null)}>Reset to profile</button></div>
+            )}
+            {!facts.topic && <p className="warning small">Your profile has no research direction or research interests yet. Type a topic above.</p>}
+          </>
+        ) : (
+          <>
+            <CountryField label="Country" value={jobCountry} onChange={setJobCountry} />
+            <div className="field">
+              <span className="field-label">Dream jobs</span>
+              <ul className="chips">
+                {jobs.map((job) => (
+                  <li key={job} className="chip">
+                    {job}
+                    <button type="button" aria-label={`Remove ${job}`} onClick={() => setJobs(jobs.filter((j) => j !== job))}>×</button>
+                  </li>
+                ))}
+              </ul>
+              <div className="row">
+                <input
+                  value={newJob}
+                  placeholder="Add a job, e.g. Backend Engineer"
+                  onChange={(e) => setNewJob(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      addJob()
+                    }
+                  }}
+                />
+                <button type="button" onClick={addJob} disabled={!newJob.trim()}>Add</button>
+              </div>
+            </div>
+          </>
+        )}
+      </form>
+
+      <h2>Your prompt</h2>
+      <div className="row">
+        <button
+          className="primary"
+          onClick={async () => setCopied(await copyText(prompt, output.current))}
+        >
+          {copied ? 'Copied' : 'Copy prompt'}
+        </button>
+      </div>
+      <textarea ref={output} className="prompt-output" readOnly value={prompt} rows={mode === 'phd' ? 16 : 18} aria-label="Generated prompt" />
+    </div>
+  )
+}

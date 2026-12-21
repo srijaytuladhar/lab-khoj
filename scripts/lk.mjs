@@ -1,15 +1,19 @@
 // Record CRUD for Claude Code. Prints JSON; exits 1 with {"error": ...} on failure.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DATA, openDb } from './db-init.mjs'
-import { STATUSES, applicationFolder } from '../web/src/lib/shared.mjs'
+import { CONNECTION_STATUSES, STATUSES, applicationFolder } from '../web/src/lib/shared.mjs'
 
 const USAGE = `lk list [--status <status>]
 lk show <id>
 lk add --university <name> --professor <name> [--email] [--date YYYY-MM-DD] [--area] [--dept] [--url] [--notes]
 lk update <id> [--status] [--date] [--email] [--notes] [--university] [--professor] [--area] [--dept] [--url]
-lk delete <id>`
+lk delete <id>
+lk connections [--status <connection status>]
+lk add-connection --person <name> [--role] [--country AE] [--status not_sent] [--date YYYY-MM-DD] [--notes] [--url]
+lk update-connection <id> [--person] [--role] [--country] [--status] [--date] [--notes] [--url]
+lk import-connections <file.json>   (an array of connection rows; only into an empty table)`
 
 // CLI flag → column
 const FIELDS = {
@@ -20,6 +24,7 @@ const FIELDS = {
 function columns(flags) {
   const out = {}
   for (const [flag, value] of Object.entries(flags)) {
+    if (!Object.hasOwn(FIELDS, flag)) throw new Error(`--${flag} does not apply to this command`)
     const text = value.trim()
     if ((flag === 'university' || flag === 'professor') && !text) throw new Error(`--${flag} cannot be empty`)
     if (flag === 'status' && !STATUSES.includes(text)) throw new Error(`--status must be one of: ${STATUSES.join(', ')}`)
@@ -113,23 +118,83 @@ const commands = {
     db.prepare('DELETE FROM applications WHERE id = ?').run(id)
     return { deleted: id, trash: `applications/_trash/${basename(target)}` }
   },
+
+  connections(db, _id, { status, ...rest }) {
+    if (Object.keys(rest).length) throw new Error('connections only accepts --status')
+    if (status !== undefined && !CONNECTION_STATUSES.includes(status))
+      throw new Error(`--status must be one of: ${CONNECTION_STATUSES.join(', ')}`)
+    return db.prepare(`SELECT * FROM connections ${status ? 'WHERE connection_status = ?' : ''} ORDER BY sn, id`)
+      .all(...(status ? [status] : []))
+  },
+
+  'add-connection'(db, _id, flags) {
+    const { person, role, country, status = 'not_sent', date, notes, url, ...rest } = flags
+    if (Object.keys(rest).length) throw new Error('add-connection accepts --person --role --country --status --date --notes --url')
+    if (!person?.trim()) throw new Error('add-connection needs --person')
+    if (!CONNECTION_STATUSES.includes(status)) throw new Error(`--status must be one of: ${CONNECTION_STATUSES.join(', ')}`)
+    if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(`${date}T00:00:00Z`).toJSON()?.slice(0, 10) !== date))
+      throw new Error('--date must be a real date in YYYY-MM-DD form')
+    const clean = (v) => v?.trim() || null
+    const sn = db.prepare('SELECT COALESCE(MAX(sn), 0) + 1 AS n FROM connections').get().n
+    const id = Number(db.prepare(`INSERT INTO connections (sn, person, company_role, date, connection_status, country, notes, linkedin_url)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(sn, person.trim(), clean(role), clean(date), status, clean(country)?.toUpperCase() ?? null, clean(notes), clean(url)).lastInsertRowid)
+    return db.prepare('SELECT * FROM connections WHERE id = ?').get(id)
+  },
+
+  'update-connection'(db, id, flags) {
+    const COLUMNS = { person: 'person', role: 'company_role', country: 'country', status: 'connection_status', date: 'date', notes: 'notes', url: 'linkedin_url' }
+    if (!Object.keys(flags).length) throw new Error('Nothing to update')
+    const values = {}
+    for (const [flag, value] of Object.entries(flags)) {
+      if (!Object.hasOwn(COLUMNS, flag)) throw new Error(`--${flag} does not apply to update-connection`)
+      const text = value.trim()
+      if (flag === 'status' && !CONNECTION_STATUSES.includes(text)) throw new Error(`--status must be one of: ${CONNECTION_STATUSES.join(', ')}`)
+      if (flag === 'person' && !text) throw new Error('--person cannot be empty')
+      if (flag === 'date' && text && (!/^\d{4}-\d{2}-\d{2}$/.test(text) || new Date(`${text}T00:00:00Z`).toJSON()?.slice(0, 10) !== text))
+        throw new Error('--date must be a real date in YYYY-MM-DD form')
+      values[COLUMNS[flag]] = flag === 'country' ? text.toUpperCase() || null : text || null
+    }
+    const sets = Object.keys(values).map((k) => `${k} = ?`).join(', ')
+    const result = db.prepare(`UPDATE connections SET ${sets}, updated_at = datetime('now') WHERE id = ?`).run(...Object.values(values), id)
+    if (!result.changes) throw new Error(`No connection with id ${id}`)
+    return db.prepare('SELECT * FROM connections WHERE id = ?').get(id)
+  },
+
+  'import-connections'(db, _id, flags, file) {
+    if (Object.keys(flags).length || !file) throw new Error('import-connections takes one JSON file and no flags')
+    const rows = JSON.parse(readFileSync(file, 'utf8'))
+    if (!Array.isArray(rows)) throw new Error('The file must contain a JSON array')
+    const insert = db.prepare(`INSERT INTO connections (sn, person, company_role, date, message_sent, connection_status,
+      country, response_received, notes, linkedin_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    db.transaction(() => {
+      if (db.prepare('SELECT COUNT(*) AS n FROM connections').get().n) throw new Error('connections is not empty; nothing imported')
+      rows.forEach((r, i) => {
+        if (!r.person) throw new Error(`Row ${i + 1} has no person`)
+        const status = r.connection_status ?? 'not_sent'
+        if (!CONNECTION_STATUSES.includes(status)) throw new Error(`Row ${i + 1}: bad connection_status "${status}"`)
+        insert.run(r.sn ?? null, r.person, r.company_role ?? null, r.date ?? null, r.message_sent ? 1 : 0, status,
+          r.country ?? null, r.response_received ? 1 : 0, r.notes ?? null, r.linkedin_url ?? null)
+      })
+    })()
+    return { imported: rows.length }
+  },
 }
 
 try {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: Object.fromEntries(Object.keys(FIELDS).map((flag) => [flag, { type: 'string' }])),
+    options: Object.fromEntries([...Object.keys(FIELDS), 'person', 'role', 'country'].map((flag) => [flag, { type: 'string' }])),
   })
   const [name, rawId, ...extra] = positionals
   if (!Object.hasOwn(commands, name ?? '')) throw new Error(`Usage:\n${USAGE}`)
-  const needsId = ['show', 'update', 'delete'].includes(name)
-  if (extra.length || (!needsId && rawId !== undefined)) throw new Error(`Unexpected argument. Usage:\n${USAGE}`)
+  const needsId = ['show', 'update', 'delete', 'update-connection'].includes(name)
+  if (extra.length || (!needsId && name !== 'import-connections' && rawId !== undefined)) throw new Error(`Unexpected argument. Usage:\n${USAGE}`)
   const id = Number(rawId)
   if (needsId && !Number.isInteger(id)) throw new Error(`${name} needs a numeric id`)
   if ((name === 'show' || name === 'delete') && Object.keys(values).length) throw new Error(`${name} takes no flags`)
   const db = openDb()
   try {
-    console.log(JSON.stringify(commands[name](db, id, values), null, 2))
+    console.log(JSON.stringify(commands[name](db, id, values, rawId), null, 2))
   } finally {
     db.close()
   }

@@ -3,7 +3,7 @@
 import initSqlJs, { type Database, type SqlValue } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
 import { applicationFolder } from './shared.mjs'
-import type { Application, NewApplication, Status, StatusChange, TextFile } from './types'
+import type { Application, Connection, ConnectionStatus, NewApplication, NewConnection, Status, StatusChange, TextFile } from './types'
 
 export class MissingDbError extends Error {}
 /** The file changed on disk since it was read. */
@@ -166,6 +166,50 @@ export async function createApplication(input: NewApplication) {
   }
   return created.id
 }
+
+// ---------- connections ----------
+
+export const listConnections = () =>
+  read((db) => rows<Connection>(db, 'SELECT * FROM connections ORDER BY sn, id'))
+
+export function updateConnection(
+  id: number,
+  change: Partial<Pick<Connection, 'connection_status' | 'message_sent' | 'response_received'>>,
+) {
+  const columns = Object.keys(change) as (keyof typeof change)[]
+  if (!columns.length) return Promise.resolve()
+  return mutate((db) => {
+    db.run(
+      `UPDATE connections SET ${columns.map((c) => `${c} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`,
+      [...columns.map((c) => change[c] as SqlValue), id],
+    )
+  })
+}
+
+export function createConnection(input: NewConnection) {
+  const clean = (value?: string) => value?.trim() || null
+  return mutate((db) => {
+    db.run(
+      `INSERT INTO connections (sn, person, company_role, date, message_sent, connection_status, country,
+         response_received, notes, linkedin_url)
+       VALUES ((SELECT COALESCE(MAX(sn), 0) + 1 FROM connections), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        input.person.trim(),
+        clean(input.company_role),
+        clean(input.date),
+        input.message_sent ? 1 : 0,
+        input.connection_status ?? 'not_sent',
+        clean(input.country)?.toUpperCase() ?? null,
+        input.response_received ? 1 : 0,
+        clean(input.notes),
+        clean(input.linkedin_url),
+      ],
+    )
+  })
+}
+
+export const setConnectionStatus = (id: number, status: ConnectionStatus) =>
+  updateConnection(id, { connection_status: status })
 
 // ---------- backup ----------
 

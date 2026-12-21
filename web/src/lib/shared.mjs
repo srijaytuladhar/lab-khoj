@@ -2,6 +2,8 @@
 
 export const STATUSES = ['draft', 'sent', 'response_received', 'accepted', 'rejected', 'email_failed', 'discarded']
 
+export const CONNECTION_STATUSES = ['not_sent', 'sent', 'pending', 'accepted', 'declined']
+
 const slug = (s) =>
   s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')

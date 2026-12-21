@@ -1,25 +1,99 @@
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import ApplicationPage from './pages/Application'
 import Board from './pages/Board'
+import Connections from './pages/Connections'
+import Prompt from './pages/Prompt'
 import Print from './pages/Print'
 import Profile from './pages/Profile'
 import './styles.css'
 import './print.css'
 
-function Layout({ children }: { children: React.ReactNode }) {
+const COLLAPSED_KEY = 'lk:sidebar-collapsed'
+
+// Mono line icons: they take the text colour, so they follow the theme and the active state.
+const ICONS = {
+  phd: <><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11.2v4.3c0 1.2 2.7 2.5 6 2.5s6-1.3 6-2.5v-4.3" /><path d="M22 9v5" /></>,
+  connection: <><circle cx="9" cy="8" r="3.2" /><path d="M2.5 19c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" /><path d="M16 5.2a3.2 3.2 0 010 5.6" /><path d="M18.5 14c1.9.7 3 2.3 3 5" /></>,
+  prompt: <><path d="M4 17l6-6-6-6" /><path d="M12 19h8" /></>,
+  profile: <><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5" /></>,
+  star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
+}
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
-    <>
-      <header className="topbar no-print">
-        <Link to="/" className="brand">Lab Khoj</Link>
-        <nav>
-          <NavLink to="/" end>Board</NavLink>
-          <NavLink to="/profile">Profile</NavLink>
-        </nav>
-      </header>
-      <main>{children}</main>
-    </>
+    <svg className="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  )
+}
+
+function Sidebar() {
+  const [collapsed, setCollapsed] = useState(() => {
+    const saved = localStorage.getItem(COLLAPSED_KEY)
+    return saved === null ? window.innerWidth <= 640 : saved === '1'
+  })
+  const toggle = () =>
+    setCollapsed((current) => {
+      localStorage.setItem(COLLAPSED_KEY, current ? '0' : '1')
+      return !current
+    })
+  const { pathname } = useLocation()
+  const inConnections = pathname.startsWith('/connections')
+  const inProfile = pathname.startsWith('/profile')
+  const inPrompt = pathname.startsWith('/prompt')
+  const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+  return (
+    <aside className={`sidebar no-print${collapsed ? ' collapsed' : ''}`}>
+      <div className="sidebar-head">
+        <Link to="/" className="brand" title="Lab Khoj">{collapsed ? 'LK' : 'Lab Khoj'}</Link>
+        <button className="sidebar-toggle" onClick={toggle} aria-expanded={!collapsed} aria-label={label} title={label}>
+          {collapsed ? '»' : '«'}
+        </button>
+      </div>
+      <nav aria-label="Sections">
+        <NavLink to="/" className={inConnections || inProfile || inPrompt ? '' : 'active'} title="PhD">
+          <Icon name="phd" /><span className="nav-label">PhD</span>
+        </NavLink>
+        <NavLink to="/connections" className={inConnections ? 'active' : ''} title="Connection">
+          <Icon name="connection" /><span className="nav-label">Connection</span>
+        </NavLink>
+        <NavLink to="/prompt" className={inPrompt ? 'active' : ''} title="Prompt">
+          <Icon name="prompt" /><span className="nav-label">Prompt</span>
+        </NavLink>
+      </nav>
+      <nav className="sidebar-bottom" aria-label="Profile and links">
+        <NavLink to="/profile" className={inProfile ? 'active' : ''} title="Profile">
+          <Icon name="profile" /><span className="nav-label">Profile</span>
+        </NavLink>
+        <a href="https://github.com/srijaytuladhar/lab-khoj" target="_blank" rel="noreferrer" title="Star on GitHub">
+          <Icon name="star" /><span className="nav-label">Star on GitHub</span>
+        </a>
+      </nav>
+    </aside>
+  )
+}
+
+function Layout({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation()
+  const inPhd = !pathname.startsWith('/connections') && !pathname.startsWith('/prompt')
+  return (
+    <div className="shell">
+      <Sidebar />
+      <div className="content">
+        {inPhd && (
+          <header className="topbar no-print">
+            <nav>
+              <NavLink to="/" end>Board</NavLink>
+              <NavLink to="/profile">Profile</NavLink>
+            </nav>
+          </header>
+        )}
+        <main>{children}</main>
+      </div>
+    </div>
   )
 }
 
@@ -30,7 +104,9 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/print" element={<Print />} />
         <Route path="/" element={<Layout><Board /></Layout>} />
         <Route path="/app/:id" element={<Layout><ApplicationPage /></Layout>} />
+        <Route path="/prompt" element={<Layout><Prompt /></Layout>} />
         <Route path="/profile" element={<Layout><Profile /></Layout>} />
+        <Route path="/connections" element={<Layout><Connections /></Layout>} />
         <Route path="*" element={<Layout><p className="empty">Page not found. <Link to="/">Back to the board</Link></p></Layout>} />
       </Routes>
     </BrowserRouter>

@@ -59,10 +59,79 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .topbar nav a { color: var(--muted); text-decoration: none; }
 .topbar nav a.active { color: var(--text); font-weight: 600; }
 
+/* Side navigation */
+.shell { display: flex; min-height: 100dvh; }
+.content { flex: 1; min-width: 0; }
+.sidebar { width: 200px; flex: none; position: sticky; top: 0; align-self: flex-start; height: 100dvh; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--surface); border-right: 1px solid var(--border); transition: width 0.15s; overflow: hidden; }
+.sidebar.collapsed { width: 56px; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 32px; }
+.sidebar.collapsed .sidebar-head { flex-direction: column; }
+.sidebar-toggle { padding: 2px 8px; line-height: 1.4; }
+.sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+.sidebar nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.sidebar nav a:hover { background: var(--column); }
+.sidebar nav a.active { background: var(--column); color: var(--text); font-weight: 600; }
+.sidebar nav.sidebar-bottom { margin-top: auto; }
+.sidebar.collapsed nav.sidebar-bottom a { justify-content: center; padding: 8px 0; }
+.sidebar.collapsed .nav-label { display: none; }
+.sidebar.collapsed nav a { justify-content: center; padding: 8px 0; }
+.nav-icon { flex: none; width: 18px; height: 18px; }
+
+/* Prompt */
+.prompt-page { max-width: 46rem; }
+.prompt-mode { margin: 8px 0 12px; }
+.prompt-form { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 6px; margin-bottom: 16px; }
+.prompt-form select, .prompt-form input, .prompt-form textarea { width: 100%; }
+.prompt-form .row input { flex: 1; width: auto; }
+.field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; padding: 0; }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: var(--column); border: 1px solid var(--border); border-radius: 99px; padding: 2px 4px 2px 12px; color: var(--text); font-size: 0.9rem; }
+.chip button { border: none; background: none; padding: 0 6px; line-height: 1.2; color: var(--muted); }
+.prompt-output { width: 100%; font: 0.88rem/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace; resize: vertical; background: var(--surface); }
+
+/* Forms in dialogs */
+.form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-checks { display: flex; gap: 16px; margin-bottom: 10px; }
+.form-checks label { flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.form-checks input { width: auto; }
+
+/* Connections */
+.page.connections-page { max-width: none; }
+.table-wrap { overflow-x: auto; }
+.connections { border-collapse: collapse; width: 100%; background: var(--surface); }
+.connections th, .connections td { border-bottom: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
+.connections th { background: var(--surface); font-size: 0.85rem; color: var(--muted); }
+.nowrap { white-space: nowrap; }
+.view-toggle { display: flex; gap: 4px; margin-left: auto; }
+.board-page.full { height: 100dvh; }
+.board-page.full h1 { margin-top: 0; }
+.tag.messaged { background: color-mix(in srgb, #2f6fe0 16%, var(--surface)); border-color: #2f6fe0; color: #2f6fe0; }
+.tag.replied { background: color-mix(in srgb, #2e9e57 16%, var(--surface)); border-color: #2e9e57; color: #2e9e57; }
+@media (prefers-color-scheme: dark) {
+  .tag.messaged { color: #7fb0ff; border-color: #4a86ee; }
+  .tag.replied { color: #6fd39a; border-color: #3fb26f; }
+}
+.connections-page .card, .board-page .card { position: relative; }
+.card-menu-button { position: absolute; top: 4px; right: 4px; padding: 0 7px; line-height: 1.3; font-weight: 700; border-color: transparent; background: transparent; color: var(--muted); }
+.card:hover .card-menu-button, .card-menu-button[aria-expanded='true'] { border-color: var(--border); background: var(--surface); }
+.card-menu-button + .card-title { padding-right: 26px; }
+.card-menu { position: fixed; z-index: 30; width: 168px; display: flex; flex-direction: column; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); cursor: default; }
+.card-menu label { flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.card-menu input { width: auto; padding: 0; margin: 0; }
+.card-menu label:hover { background: var(--column); }
+.tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.card-notes { margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.column[data-status='pending'] { background: color-mix(in srgb, #e0b000 15%, var(--column)); }
+.column[data-status='declined'] { background: color-mix(in srgb, #d0443a 13%, var(--column)); }
+.conn-status { padding: 2px 6px; }
+.conn-status.accepted { color: #2e9e57; }
+.conn-status.declined { color: var(--danger); }
+.conn-status.pending, .conn-status.sent { color: var(--accent); }
+
 /* Board */
 /* The board fills the window and each column scrolls, so the status headers never leave the screen. */
 .board-page { padding: 16px 20px; height: calc(100dvh - 45px); display: flex; flex-direction: column; }
-.toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
 .toolbar input { flex: 1; max-width: 24rem; }
 .toolbar a { margin-left: auto; }
 .board { display: flex; gap: 10px; align-items: stretch; overflow-x: auto; flex: 1; min-height: 320px; padding-bottom: 8px; }
@@ -152,6 +221,10 @@ label input, label select, label textarea { color: var(--text); font-size: 0.95r
   .toolbar { gap: 8px; }
   .toolbar input { min-width: 0; }
   .toolbar a { display: none; } /* Profile is already in the top bar */
+  /* The rail stays 56px wide beside the content; expanding it overlays the page instead of squeezing it. */
+  .shell { padding-left: 56px; }
+  .sidebar { position: fixed; left: 0; top: 0; z-index: 20; }
+  .sidebar:not(.collapsed) { box-shadow: 0 0 24px rgba(0, 0, 0, 0.3); }
   /* Both charts stay visible, side by side in a short row that swipes, to leave room for the cards. */
   .analytics { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; margin-bottom: 10px; flex-shrink: 0; }
   .stat { flex: 0 0 86%; min-width: 0; scroll-snap-align: start; }
