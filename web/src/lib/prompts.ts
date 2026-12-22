@@ -84,3 +84,49 @@ Steps:
    npm run lk -- add-connection --person "Name" --role "Role @ Company" --country ${countryCode || 'XX'} --url "URL" --notes "Source: ..."
 6. Never send a message or a connection request.`
 }
+
+export const JOB_ROLES = ['Software Engineer', 'Backend Engineer', 'Full Stack Engineer', 'Data Engineer', 'Site Reliability Engineer', 'DevOps Engineer'] as const
+
+export const FRESHNESS = [
+  { days: 1, label: '1 day' },
+  { days: 2, label: '2 days' },
+  { days: 3, label: '3 days' },
+  { days: 7, label: '7 days' },
+  { days: 30, label: '1 month' },
+] as const
+
+export interface JobSearch {
+  roles: string[]
+  /** ISO alpha-2 codes from COUNTRIES. */
+  countries: string[]
+  visa: boolean
+  days: number
+  notes: string
+}
+
+export function jobPrompt({ roles, countries, visa, days, notes }: JobSearch) {
+  const places = COUNTRIES.filter((c) => countries.includes(c.code)).map((c) => `${c.name} (${c.code})`)
+  return `Find job openings for me and add the ones I pick to my Jobs board.
+
+Roles: ${roles.join(', ') || 'TODO: choose at least one role'}
+Countries: ${places.join(', ') || 'TODO: choose at least one country'}
+Posted within: ${days === 1 ? 'the last day' : `the last ${days} days`}
+Visa sponsorship: ${visa ? 'required. Keep only jobs that state or clearly signal visa sponsorship or relocation.' : 'not required. Keep jobs either way, but record what each posting says.'}
+Additional notes: ${notes.trim() || 'none'}
+
+Use my profile (data/profile/profile.md) for my background.
+
+Keep token use low:
+1. If the Apify connector is available, use it rather than browsing job sites yourself. If it is not, say so and use web search.
+2. Pick one job-scraping Actor that filters by role, country and posting date. Check its input schema and price once, and ask me before a run that costs more than a trivial amount.
+3. Put the filters in the Actor input and cap the results (about 20 per role and country). Never fetch everything and filter afterwards.
+4. Read the dataset in small pages with only the fields you need (title, company, location, url, posted date, salary, visa or relocation). Do not print raw rows or full descriptions.
+5. Run npm run lk -- jobs once and skip any url that is already stored.
+6. Open a full posting only for a shortlisted job whose visa wording or requirements are unclear.
+
+Then:
+1. Show me up to 15 of the best matches as a table: Title | Company | Location | Posted | Visa evidence | Why it fits | url. Wait for me to choose.
+2. Save the ones I approve to a temporary JSON array and run npm run lk -- import-jobs <file.json>. Fields: title, company, location, country (two-letter code), url, source, posted_date (YYYY-MM-DD), sponsorship (stated, likely, weak or unknown), visa_note, remote (remote, hybrid or onsite), salary, level, notes.
+3. Never invent a job, a date or a visa claim. Leave a field out if you cannot verify it.
+4. Never apply or send anything.`
+}

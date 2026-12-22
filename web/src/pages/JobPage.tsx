@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import CopyButton from '../components/CopyButton'
 import DocumentView from '../components/DocumentView'
 import JobDownload from '../components/JobDownload'
 import LoadState from '../components/LoadState'
@@ -76,7 +77,7 @@ export default function JobPage() {
       <DocumentView
         key={path}
         path={path}
-        missing={<>Not written yet. Run <code>/tailor-job {job.id}</code> in Claude Code.</>}
+        missing={<>Not written yet. Run <code>/tailor-job {job.id}</code> in Claude Code. <CopyButton text={`/tailor-job ${job.id}`} label="Copy command" /></>}
         editable={tab.key === 'cv' || tab.key === 'cover-letter'}
         actions={(text) =>
           tab.key === 'cv' || tab.key === 'cover-letter'

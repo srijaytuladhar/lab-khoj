@@ -105,6 +105,11 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; padding: 0; }
 .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--column); border: 1px solid var(--border); border-radius: 99px; padding: 2px 4px 2px 12px; color: var(--text); font-size: 0.9rem; }
 .chip button { border: none; background: none; padding: 0 6px; line-height: 1.2; color: var(--muted); }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.choice { border-radius: 99px; padding: 3px 12px; font-size: 0.9rem; color: var(--text); }
+.choice[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.prompt-form .switch { flex-direction: row; align-items: center; gap: 8px; }
+.prompt-form .switch input { width: auto; }
 .prompt-output { width: 100%; font: 0.88rem/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace; resize: vertical; background: var(--surface); }
 
 /* Forms in dialogs */

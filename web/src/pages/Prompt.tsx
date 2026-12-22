@@ -1,15 +1,32 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import JobSearchForm from '../components/JobSearchForm'
 import LoadState from '../components/LoadState'
-import { COUNTRIES, connectionPrompt, phdPrompt, profileIsSet, readProfile } from '../lib/prompts'
+import { copyText } from '../lib/clipboard'
+import { COUNTRIES, FRESHNESS, connectionPrompt, jobPrompt, phdPrompt, profileIsSet, readProfile, type JobSearch } from '../lib/prompts'
 import { readFile } from '../lib/store'
 import { useLive } from '../lib/useLive'
 
-type Mode = 'phd' | 'connection'
+type Mode = 'phd' | 'job' | 'connection'
 
 const JOBS_KEY = 'lk:dream-jobs'
 const DEFAULT_JOBS = ['Software Engineer', 'Data Engineer']
 const OTHER = 'other'
+const SEARCH_KEY = 'lk:job-search'
+const DEFAULT_SEARCH: JobSearch = { roles: ['Software Engineer'], countries: [], visa: true, days: 7, notes: '' }
+
+function savedSearch(): JobSearch {
+  try {
+    const s = JSON.parse(localStorage.getItem(SEARCH_KEY) ?? 'null')
+    const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
+    if (s && strings(s.roles) && strings(s.countries) && typeof s.visa === 'boolean' && FRESHNESS.some((f) => f.days === s.days) && typeof s.notes === 'string') {
+      return s as JobSearch
+    }
+  } catch {
+    // fall through to the defaults
+  }
+  return DEFAULT_SEARCH
+}
 
 function savedJobs() {
   try {
@@ -54,18 +71,6 @@ function CountryField({ value, onChange, label }: { value: string; onChange: (co
   )
 }
 
-async function copyText(text: string, fallback: HTMLTextAreaElement | null) {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    // Not a secure context (for example the phone over plain HTTP): select the text and use the old way.
-    if (!fallback) return false
-    fallback.select()
-    return document.execCommand('copy')
-  }
-}
-
 export default function Prompt() {
   const { data: profile, error } = useLive(() => readFile('profile/profile.md'), (path) => path === 'profile/profile.md', 'prompt-profile')
   const [mode, setMode] = useState<Mode>('phd')
@@ -75,9 +80,10 @@ export default function Prompt() {
   const [jobs, setJobs] = useState<string[]>(savedJobs)
   const [newJob, setNewJob] = useState('')
   const [copied, setCopied] = useState(false)
-  const output = useRef<HTMLTextAreaElement>(null)
+  const [search, setSearch] = useState<JobSearch>(savedSearch)
 
   useEffect(() => localStorage.setItem(JOBS_KEY, JSON.stringify(jobs)), [jobs])
+  useEffect(() => localStorage.setItem(SEARCH_KEY, JSON.stringify(search)), [search])
   useEffect(() => {
     if (!copied) return
     const timer = setTimeout(() => setCopied(false), 1800)
@@ -103,7 +109,9 @@ export default function Prompt() {
   const prompt =
     mode === 'phd'
       ? phdPrompt({ country: phdCountry, topic: topicValue })
-      : connectionPrompt({ country: jobCountry, jobs, countryCode: code })
+      : mode === 'job'
+        ? jobPrompt(search)
+        : connectionPrompt({ country: jobCountry, jobs, countryCode: code })
 
   const addJob = () => {
     const job = newJob.trim()
@@ -117,6 +125,7 @@ export default function Prompt() {
       <p className="muted">Fill in the form, then copy the prompt into Claude Code in this folder.</p>
       <div className="view-toggle prompt-mode" role="group" aria-label="Prompt type">
         <button className={mode === 'phd' ? 'primary' : ''} aria-pressed={mode === 'phd'} onClick={() => setMode('phd')}>PhD</button>
+        <button className={mode === 'job' ? 'primary' : ''} aria-pressed={mode === 'job'} onClick={() => setMode('job')}>Jobs</button>
         <button className={mode === 'connection' ? 'primary' : ''} aria-pressed={mode === 'connection'} onClick={() => setMode('connection')}>Connection</button>
       </div>
 
@@ -133,6 +142,8 @@ export default function Prompt() {
             )}
             {!facts.topic && <p className="warning small">Your profile has no research direction or research interests yet. Type a topic above.</p>}
           </>
+        ) : mode === 'job' ? (
+          <JobSearchForm value={search} onChange={setSearch} />
         ) : (
           <>
             <CountryField label="Country" value={jobCountry} onChange={setJobCountry} />
@@ -169,12 +180,12 @@ export default function Prompt() {
       <div className="row">
         <button
           className="primary"
-          onClick={async () => setCopied(await copyText(prompt, output.current))}
+          onClick={async () => setCopied(await copyText(prompt))}
         >
           {copied ? 'Copied' : 'Copy prompt'}
         </button>
       </div>
-      <textarea ref={output} className="prompt-output" readOnly value={prompt} rows={mode === 'phd' ? 16 : 18} aria-label="Generated prompt" />
+      <textarea className="prompt-output" readOnly value={prompt} rows={mode === 'phd' ? 16 : 18} aria-label="Generated prompt" />
     </div>
   )
 }
