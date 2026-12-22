@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import JobSearchForm from '../components/JobSearchForm'
 import LoadState from '../components/LoadState'
+import MultiSelect from '../components/MultiSelect'
 import { copyText } from '../lib/clipboard'
 import { COUNTRIES, FRESHNESS, connectionPrompt, jobPrompt, phdPrompt, profileIsSet, readProfile, type JobSearch } from '../lib/prompts'
 import { readFile } from '../lib/store'
@@ -11,7 +12,6 @@ type Mode = 'phd' | 'job' | 'connection'
 
 const JOBS_KEY = 'lk:dream-jobs'
 const DEFAULT_JOBS = ['Software Engineer', 'Data Engineer']
-const OTHER = 'other'
 const SEARCH_KEY = 'lk:job-search'
 const DEFAULT_SEARCH: JobSearch = { roles: ['Software Engineer'], countries: [], visa: true, days: 7, notes: '' }
 
@@ -38,35 +38,37 @@ function savedJobs() {
   return DEFAULT_JOBS
 }
 
-function CountryField({ value, onChange, label }: { value: string; onChange: (country: string) => void; label: string }) {
-  const known = COUNTRIES.some((c) => c.name === value)
-  const [other, setOther] = useState(!known && value !== '')
+function CountryField({ selected, onChange }: { selected: string[]; onChange: (countries: string[]) => void }) {
+  const [typed, setTyped] = useState('')
+  const names: string[] = COUNTRIES.map((c) => c.name)
+  // Countries the user typed stay in the list only while selected.
+  const options = [...names, ...selected.filter((c) => !names.includes(c))]
+
+  const add = () => {
+    const name = typed.trim()
+    const country = options.find((c) => c.toLowerCase() === name.toLowerCase()) ?? name
+    if (country && !selected.includes(country)) onChange([...selected, country])
+    setTyped('')
+  }
+
   return (
     <>
-      <label>
-        {label}
-        <select
-          value={other ? OTHER : value}
-          onChange={(e) => {
-            if (e.target.value === OTHER) {
-              setOther(true)
-              onChange('')
-            } else {
-              setOther(false)
-              onChange(e.target.value)
+      <MultiSelect label="Countries" options={options.map((c) => ({ value: c, label: c }))} selected={selected} onChange={onChange} />
+      <div className="row">
+        <input
+          aria-label="Other country"
+          value={typed}
+          placeholder="Add another country, e.g. Malaysia"
+          onChange={(e) => setTyped(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              add()
             }
           }}
-        >
-          {COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
-          <option value={OTHER}>Other…</option>
-        </select>
-      </label>
-      {other && (
-        <label>
-          Country name
-          <input value={value} placeholder="e.g. Malaysia" onChange={(e) => onChange(e.target.value)} />
-        </label>
-      )}
+        />
+        <button type="button" onClick={add} disabled={!typed.trim()}>Add</button>
+      </div>
     </>
   )
 }
@@ -74,9 +76,9 @@ function CountryField({ value, onChange, label }: { value: string; onChange: (co
 export default function Prompt() {
   const { data: profile, error } = useLive(() => readFile('profile/profile.md'), (path) => path === 'profile/profile.md', 'prompt-profile')
   const [mode, setMode] = useState<Mode>('phd')
-  const [phdCountry, setPhdCountry] = useState('Australia')
+  const [phdCountries, setPhdCountries] = useState(['Australia'])
   const [topic, setTopic] = useState<string | null>(null) // null = follow the profile
-  const [jobCountry, setJobCountry] = useState('United Arab Emirates')
+  const [jobCountries, setJobCountries] = useState(['United Arab Emirates'])
   const [jobs, setJobs] = useState<string[]>(savedJobs)
   const [newJob, setNewJob] = useState('')
   const [copied, setCopied] = useState(false)
@@ -105,13 +107,12 @@ export default function Prompt() {
 
   const facts = readProfile(profile!.text)
   const topicValue = topic ?? facts.topic
-  const code = COUNTRIES.find((c) => c.name === jobCountry)?.code ?? ''
   const prompt =
     mode === 'phd'
-      ? phdPrompt({ country: phdCountry, topic: topicValue })
+      ? phdPrompt({ countries: phdCountries, topic: topicValue })
       : mode === 'job'
         ? jobPrompt(search)
-        : connectionPrompt({ country: jobCountry, jobs, countryCode: code })
+        : connectionPrompt({ countries: jobCountries, jobs })
 
   const addJob = () => {
     const job = newJob.trim()
@@ -132,7 +133,7 @@ export default function Prompt() {
       <form className="prompt-form" onSubmit={(e) => e.preventDefault()}>
         {mode === 'phd' ? (
           <>
-            <CountryField label="Country" value={phdCountry} onChange={setPhdCountry} />
+            <CountryField selected={phdCountries} onChange={setPhdCountries} />
             <label>
               Research topic (from your profile)
               <textarea rows={3} value={topicValue} onChange={(e) => setTopic(e.target.value)} />
@@ -146,7 +147,7 @@ export default function Prompt() {
           <JobSearchForm value={search} onChange={setSearch} />
         ) : (
           <>
-            <CountryField label="Country" value={jobCountry} onChange={setJobCountry} />
+            <CountryField selected={jobCountries} onChange={setJobCountries} />
             <div className="field">
               <span className="field-label">Dream jobs</span>
               <ul className="chips">

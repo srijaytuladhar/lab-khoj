@@ -49,10 +49,18 @@ export function readProfile(markdown: string): ProfileFacts {
   return { topic: direction || interests }
 }
 
-const countryLabel = (country: string) => country.trim() || 'the country I choose'
+/** "A", "A or B", "A, B or C". */
+function placeList(countries: string[]) {
+  if (countries.length === 0) return 'the country I choose'
+  if (countries.length === 1) return countries[0]
+  return `${countries.slice(0, -1).join(', ')} or ${countries[countries.length - 1]}`
+}
 
-export function phdPrompt({ country, topic }: { country: string; topic: string }) {
-  const place = countryLabel(country)
+const countryCodeOf = (name: string) => COUNTRIES.find((c) => c.name === name)?.code ?? 'XX'
+
+export function phdPrompt({ countries, topic }: { countries: string[]; topic: string }) {
+  const place = placeList(countries)
+  const spread = countries.length > 1 ? ' Search every one of these countries, and say if one has no good match.' : ''
   return `Find PhD supervisors in ${place} for me.
 
 Research topic (from my profile): ${topic.trim() || 'TODO: add a research topic'}
@@ -60,7 +68,7 @@ Research topic (from my profile): ${topic.trim() || 'TODO: add a research topic'
 Use my profile (data/profile/profile.md) for my background, constraints and funding needs.
 
 Steps:
-1. Search the web for professors at universities in ${place} whose work from the last two to three years matches this topic and who could supervise a PhD with the funding my profile asks for.
+1. Search the web for professors at universities in ${place} whose work from the last two to three years matches this topic and who could supervise a PhD with the funding my profile asks for.${spread}
 2. Return up to 10 of the best matches as a table: University | Professor | email | lab url | the recent paper or project that matches, with its source link.
 3. Take each email and lab page from the university's own site. If you cannot verify something, write TODO: and say what is missing. Never guess an email address, a paper or a funding claim.
 4. Leave out anyone who is not taking students or who is not based in ${place}.
@@ -68,20 +76,23 @@ Steps:
 6. Never send an email or submit an application.`
 }
 
-export function connectionPrompt({ country, jobs, countryCode }: { country: string; jobs: string[]; countryCode: string }) {
-  const place = countryLabel(country)
+export function connectionPrompt({ countries, jobs }: { countries: string[]; jobs: string[] }) {
+  const place = placeList(countries)
+  const spread = countries.length > 1 ? ' Search every one of these countries, and say if one has no good match.' : ''
+  const code = countries.length === 1 ? countryCodeOf(countries[0]) : 'XX'
+  const codes = countries.length > 1 ? `\n   Replace XX with the person's country code: ${countries.map((c) => `${countryCodeOf(c)} = ${c}`).join(', ')}.` : ''
   const roles = jobs.length ? jobs.join(', ') : 'TODO: add the jobs I want'
   return `Find people on LinkedIn in ${place} who can help me get a job as: ${roles}.
 
 Use my profile (data/profile/profile.md) for my background.
 
 Steps:
-1. Search the web for recruiters and talent acquisition staff, and for engineers and hiring managers, at companies in ${place} that hire for these roles.
+1. Search the web for recruiters and talent acquisition staff, and for engineers and hiring managers, at companies in ${place} that hire for these roles.${spread}
 2. Return up to 15 people as a table: Name | Company and role | LinkedIn URL | why they fit, with the source of each fact.
 3. Use public pages only. Never invent a person or a URL. If you cannot find a profile URL, use a LinkedIn people-search link and say in the notes that it is a search, not a profile.
 4. Skip anyone already on my board: check with npm run lk -- connections.
 5. Show me the table first. For each person I approve, run:
-   npm run lk -- add-connection --person "Name" --role "Role @ Company" --country ${countryCode || 'XX'} --url "URL" --notes "Source: ..."
+   npm run lk -- add-connection --person "Name" --role "Role @ Company" --country ${code} --url "URL" --notes "Source: ..."${codes}
 6. Never send a message or a connection request.`
 }
 
