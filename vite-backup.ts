@@ -4,7 +4,7 @@ import path from 'node:path'
 import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib'
 
 /** What an export holds. The phone access key, its QR code and the automatic backups stay behind. */
-const PORTABLE = /^(labkhoj\.db$|profile\/|applications\/)/
+const PORTABLE = /^(labkhoj\.db$|profile\/|applications\/|jobs\/)/
 const MAX_UNPACKED = 500 * 1024 * 1024
 
 interface Entry { name: string; body: Buffer }
@@ -85,8 +85,9 @@ function unzip(archive: Buffer): Entry[] {
 export const exportData = (data: string) => zip(collect(data))
 
 /**
- * Replaces the database, profile/ and applications/ with the zip's contents.
+ * Replaces the database, profile/, applications/ and jobs/ with the zip's contents.
  * Everything is checked first, and the current data is saved to backups/.
+ * Older exports left out jobs/, so a zip without any keeps the job files already here.
  */
 export function importData(data: string, archive: Buffer): number {
   const entries = unzip(archive)
@@ -102,7 +103,10 @@ export function importData(data: string, archive: Buffer): number {
     fs.writeFileSync(path.join(backups, `before-import-${new Date().toISOString().replace(/[:.]/g, '-')}.zip`), zip(current))
   }
   const incoming = new Set(entries.map((e) => e.name))
-  for (const { name } of current) if (!incoming.has(name)) fs.rmSync(path.join(data, name), { force: true })
+  const hasJobs = entries.some((e) => e.name.startsWith('jobs/'))
+  for (const { name } of current) {
+    if (!incoming.has(name) && (hasJobs || !name.startsWith('jobs/'))) fs.rmSync(path.join(data, name), { force: true })
+  }
   for (const { name, body } of entries) {
     const file = path.join(data, name)
     fs.mkdirSync(path.dirname(file), { recursive: true })
