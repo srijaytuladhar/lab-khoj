@@ -11,8 +11,10 @@ import {
 } from '@dnd-kit/core'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { setJobStatus } from '../lib/store'
+import DiscardDialog from './DiscardDialog'
+import { setJobStatus, tailoredJobs } from '../lib/store'
 import { JOB_SPONSORSHIP_LABELS, JOB_STATUSES, JOB_STATUS_LABELS, type Job, type JobStatus } from '../lib/types'
+import { useLive } from '../lib/useLive'
 
 function CardBody({ job }: { job: Job }) {
   return (
@@ -35,7 +37,7 @@ function CardBody({ job }: { job: Job }) {
   )
 }
 
-function JobCard({ job }: { job: Job }) {
+function JobCard({ job, tailored }: { job: Job; tailored: boolean }) {
   const { listeners, setNodeRef, isDragging } = useDraggable({ id: job.id })
   const navigate = useNavigate()
   const open = () => navigate(`/jobs/${job.id}`)
@@ -43,10 +45,11 @@ function JobCard({ job }: { job: Job }) {
   return (
     <article
       ref={setNodeRef}
-      className={`card clickable${isDragging ? ' dragging' : ''}`}
+      className={`card clickable${tailored ? ' tailored' : ''}${isDragging ? ' dragging' : ''}`}
+      title={tailored ? 'Tailored: documents are ready' : undefined}
       tabIndex={0}
       role="link"
-      aria-label={`${job.title} at ${job.company}`}
+      aria-label={`${job.title} at ${job.company}${tailored ? ', tailored' : ''}`}
       onClick={open}
       onKeyDown={(e) => e.key === 'Enter' && open()}
       {...listeners}
@@ -56,9 +59,10 @@ function JobCard({ job }: { job: Job }) {
   )
 }
 
-function JobColumn({ status, jobs, collapsed, onToggle }: {
+function JobColumn({ status, jobs, tailored, collapsed, onToggle }: {
   status: JobStatus
   jobs: Job[]
+  tailored?: Set<number>
   collapsed: boolean
   onToggle: () => void
 }) {
@@ -69,7 +73,7 @@ function JobColumn({ status, jobs, collapsed, onToggle }: {
         <span>{JOB_STATUS_LABELS[status]}</span>
         <span className="count">{jobs.length}</span>
       </button>
-      {!collapsed && <div className="column-body">{jobs.map((job) => <JobCard key={job.id} job={job} />)}</div>}
+      {!collapsed && <div className="column-body">{jobs.map((job) => <JobCard key={job.id} job={job} tailored={status === 'saved' && !!tailored?.has(job.id)} />)}</div>}
     </section>
   )
 }
@@ -82,6 +86,7 @@ export default function JobsBoard({ jobs, onError, onReload }: {
 }) {
   const [collapsed, setCollapsed] = useState<Set<JobStatus>>(new Set(['rejected', 'discarded']))
   const [dragged, setDragged] = useState<Job | null>(null)
+  const [discarding, setDiscarding] = useState<Job | null>(null)
   const [moving, setMoving] = useState<{ id: number; status: JobStatus } | null>(null)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -93,11 +98,19 @@ export default function JobsBoard({ jobs, onError, onReload }: {
 
   const shown = jobs.map((j) => (j.id === moving?.id ? { ...j, status: moving.status } : j))
 
+  const saved = jobs.filter((j) => j.status === 'saved')
+  const { data: tailored } = useLive(
+    () => tailoredJobs(saved),
+    (path) => path.startsWith('jobs/'),
+    saved.map((j) => j.id).join(),
+  )
+
   async function drop({ active, over }: DragEndEvent) {
     setDragged(null)
     const job = jobs.find((j) => j.id === active.id)
     const status = over?.id as JobStatus | undefined
     if (!job || !status || status === job.status) return
+    if (status === 'discarded') return setDiscarding(job)
     setMoving({ id: job.id, status })
     onError('')
     try {
@@ -129,11 +142,13 @@ export default function JobsBoard({ jobs, onError, onReload }: {
             key={status}
             status={status}
             jobs={shown.filter((j) => j.status === status)}
+            tailored={tailored}
             collapsed={collapsed.has(status)}
             onToggle={() => toggle(status)}
           />
         ))}
       </div>
+      {discarding && <DiscardDialog job={discarding} onClose={() => setDiscarding(null)} />}
       <DragOverlay dropAnimation={null}>{dragged && <article className="card overlay"><CardBody job={dragged} /></article>}</DragOverlay>
     </DndContext>
   )

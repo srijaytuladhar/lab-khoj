@@ -250,9 +250,16 @@ export const listJobs = () => read((db) => rows<Job>(db, 'SELECT * FROM jobs ORD
 
 export const getJob = (id: number) => read((db) => rows<Job>(db, 'SELECT * FROM jobs WHERE id = ?', [id])[0] ?? null)
 
-/** Moves a job to another column. Applying stamps today's date once. */
-export function setJobStatus(id: number, status: JobStatus) {
+/** Moves a job to another column. Applying stamps today's date once. Remarks go to the top of the notes, dated. */
+export function setJobStatus(id: number, status: JobStatus, remarks = '') {
   return mutate((db) => {
+    if (remarks.trim()) {
+      db.run(
+        `UPDATE jobs SET notes = ? || date('now') || ': ' || ? || COALESCE(char(10) || NULLIF(notes, ''), '') WHERE id = ?`,
+        // One line, so the job page can tell the reason from the older notes.
+        [status === 'discarded' ? 'Discarded ' : '', remarks.trim().replace(/\s*\n\s*/g, ' '), id],
+      )
+    }
     db.run(
       `UPDATE jobs SET status = ?, updated_at = datetime('now'),
          applied_date = CASE WHEN ? = 'applied' AND applied_date IS NULL THEN date('now') ELSE applied_date END
@@ -260,6 +267,19 @@ export function setJobStatus(id: number, status: JobStatus) {
       [status, status, id],
     )
   })
+}
+
+/** The saved jobs that have every document, so there is nothing left for /tailor-job to write. */
+export async function tailoredJobs(jobs: { id: number; folder: string | null }[]) {
+  const files = ['description.md', 'match.md', 'cv.md', 'cover-letter.md']
+  const ids = await Promise.all(
+    jobs.map(async ({ id, folder }) => {
+      if (!folder) return null
+      const docs = await Promise.all(files.map((file) => readFile(`${folder}/${file}`)))
+      return docs.every(Boolean) ? id : null
+    }),
+  )
+  return new Set(ids.filter((id) => id !== null))
 }
 
 // ---------- backup ----------

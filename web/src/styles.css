@@ -175,6 +175,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; cursor: grab; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow-wrap: anywhere; }
 .card a { -webkit-touch-callout: none; }
 .card:hover { border-color: var(--accent); }
+.card.tailored { border: 2px solid #2e9e57; }
+.discard-reason { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); border-left: 4px solid var(--danger); border-radius: 4px; padding: 8px 12px; overflow-wrap: anywhere; }
+.discard-reason strong { color: var(--danger); }
 .card.dragging { opacity: 0.35; }
 .card.overlay { cursor: grabbing; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
 .card-title { font-weight: 600; }
