@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import MultiSelect from './MultiSelect'
-import { COUNTRIES, FRESHNESS, JOB_ROLES, type JobSearch } from '../lib/prompts'
+import RangeSlider from './RangeSlider'
+import { COUNTRIES, FRESHNESS, JOB_ROLES, MAX_EXPERIENCE, experienceLabel, type JobSearch } from '../lib/prompts'
 
 export default function JobSearchForm({ value, onChange }: { value: JobSearch; onChange: (search: JobSearch) => void }) {
   const [newRole, setNewRole] = useState('')
@@ -34,6 +35,10 @@ export default function JobSearchForm({ value, onChange }: { value: JobSearch; o
         <button type="button" onClick={addRole} disabled={!newRole.trim()}>Add</button>
       </div>
       <MultiSelect label="Countries" options={COUNTRIES.map((c) => ({ value: c.code, label: c.name }))} selected={value.countries} onChange={(countries) => set({ countries })} />
+      <div className="field">
+        <span>Years of experience: <strong>{experienceLabel(value.experience)}</strong></span>
+        <RangeSlider label="Years of experience" max={MAX_EXPERIENCE} value={value.experience} onChange={(experience) => set({ experience })} />
+      </div>
       <label className="switch">
         <input type="checkbox" role="switch" checked={value.visa} onChange={(e) => set({ visa: e.target.checked })} />
         Only jobs with visa sponsorship

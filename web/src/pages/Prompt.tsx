@@ -4,7 +4,7 @@ import JobSearchForm from '../components/JobSearchForm'
 import LoadState from '../components/LoadState'
 import MultiSelect from '../components/MultiSelect'
 import { copyText } from '../lib/clipboard'
-import { COUNTRIES, FRESHNESS, connectionPrompt, jobPrompt, phdPrompt, profileIsSet, readProfile, type JobSearch } from '../lib/prompts'
+import { COUNTRIES, FRESHNESS, MAX_EXPERIENCE, connectionPrompt, jobPrompt, phdPrompt, profileIsSet, readProfile, type JobSearch } from '../lib/prompts'
 import { readFile } from '../lib/store'
 import { useLive } from '../lib/useLive'
 
@@ -13,14 +13,17 @@ type Mode = 'phd' | 'job' | 'connection'
 const JOBS_KEY = 'lk:dream-jobs'
 const DEFAULT_JOBS = ['Software Engineer', 'Data Engineer']
 const SEARCH_KEY = 'lk:job-search'
-const DEFAULT_SEARCH: JobSearch = { roles: ['Software Engineer'], countries: [], visa: true, days: 7, notes: '' }
+const DEFAULT_SEARCH: JobSearch = { roles: ['Software Engineer'], countries: [], visa: true, days: 7, experience: [0, MAX_EXPERIENCE], notes: '' }
 
 function savedSearch(): JobSearch {
   try {
     const s = JSON.parse(localStorage.getItem(SEARCH_KEY) ?? 'null')
     const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
     if (s && strings(s.roles) && strings(s.countries) && typeof s.visa === 'boolean' && FRESHNESS.some((f) => f.days === s.days) && typeof s.notes === 'string') {
-      return s as JobSearch
+      // Searches saved before the experience range existed keep their other fields.
+      const e = s.experience
+      const valid = Array.isArray(e) && e.length === 2 && e.every((n) => Number.isInteger(n) && n >= 0 && n <= MAX_EXPERIENCE) && e[0] <= e[1]
+      return { ...s, experience: valid ? e : DEFAULT_SEARCH.experience } as JobSearch
     }
   } catch {
     // fall through to the defaults

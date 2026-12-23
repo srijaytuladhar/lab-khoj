@@ -106,22 +106,40 @@ export const FRESHNESS = [
   { days: 30, label: '1 month' },
 ] as const
 
+/** The top of the experience slider; it means "this many or more". */
+export const MAX_EXPERIENCE = 15
+
+function experienceText([min, max]: [number, number]) {
+  if (min === 0 && max === MAX_EXPERIENCE) return 'any'
+  if (max === MAX_EXPERIENCE) return `${min}+ years`
+  if (min === max) return `${min} ${min === 1 ? 'year' : 'years'}`
+  return `${min} to ${max} years`
+}
+
+export function experienceLabel(range: [number, number]) {
+  const text = experienceText(range)
+  return text === 'any' ? 'Any' : text
+}
+
 export interface JobSearch {
   roles: string[]
   /** ISO alpha-2 codes from COUNTRIES. */
   countries: string[]
   visa: boolean
   days: number
+  /** Minimum and maximum years of experience a posting asks for. */
+  experience: [number, number]
   notes: string
 }
 
-export function jobPrompt({ roles, countries, visa, days, notes }: JobSearch) {
+export function jobPrompt({ roles, countries, visa, days, experience, notes }: JobSearch) {
   const places = COUNTRIES.filter((c) => countries.includes(c.code)).map((c) => `${c.name} (${c.code})`)
   return `Find job openings for me and add the ones I pick to my Jobs board.
 
 Roles: ${roles.join(', ') || 'TODO: choose at least one role'}
 Countries: ${places.join(', ') || 'TODO: choose at least one country'}
 Posted within: ${days === 1 ? 'the last day' : `the last ${days} days`}
+Years of experience: ${experienceText(experience)}${experienceText(experience) === 'any' ? '' : '. Keep only jobs whose stated requirement overlaps this; keep jobs that state none and say so in the table.'}
 Visa sponsorship: ${visa ? 'required. Keep only jobs that state or clearly signal visa sponsorship or relocation.' : 'not required. Keep jobs either way, but record what each posting says.'}
 Additional notes: ${notes.trim() || 'none'}
 
