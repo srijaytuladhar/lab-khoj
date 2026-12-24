@@ -5,6 +5,7 @@ import DiscardDialog from '../components/DiscardDialog'
 import DocumentView from '../components/DocumentView'
 import JobDownload from '../components/JobDownload'
 import LoadState from '../components/LoadState'
+import MatchView from '../components/MatchView'
 import { getJob, setJobStatus } from '../lib/store'
 import { JOB_SPONSORSHIP_LABELS, JOB_STATUSES, JOB_STATUS_LABELS, type JobStatus } from '../lib/types'
 import { useLive } from '../lib/useLive'
@@ -90,6 +91,7 @@ export default function JobPage() {
         path={path}
         missing={<>Not written yet. Run <code>/tailor-job {job.id}</code> in Claude Code. <CopyButton text={`/tailor-job ${job.id}`} label="Copy command" /></>}
         editable={tab.key === 'cv' || tab.key === 'cover-letter'}
+        render={tab.key === 'match' ? (text) => <MatchView text={text} jobId={job.id} /> : undefined}
         actions={(text) =>
           tab.key === 'cv' || tab.key === 'cover-letter'
             ? <JobDownload path={path} kind={tab.key === 'cv' ? 'CV' : 'Cover-letter'} company={job.company} headline={HEADLINE} text={text} />
