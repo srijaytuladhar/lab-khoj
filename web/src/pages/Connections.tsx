@@ -116,10 +116,10 @@ export default function Connections() {
               {visible.map((c) => (
                 <tr key={c.id}>
                   <td className="muted">{c.sn}</td>
-                  <td>
+                  <td className="wide card-title">
                     {c.linkedin_url ? <a href={c.linkedin_url} target="_blank" rel="noreferrer">{c.person}</a> : c.person}
                   </td>
-                  <td>{c.company_role}</td>
+                  <td className="wide">{c.company_role}</td>
                   <td>{c.country}</td>
                   <td>
                     <select
@@ -131,16 +131,16 @@ export default function Connections() {
                       {CONNECTION_STATUSES.map((s) => <option key={s} value={s}>{CONNECTION_STATUS_LABELS[s]}</option>)}
                     </select>
                   </td>
-                  <td>
+                  <td data-label="Messaged">
                     <input type="checkbox" checked={!!c.message_sent} aria-label={`Messaged ${c.person}`}
                       onChange={(e) => void change(c, { message_sent: e.target.checked ? 1 : 0 })} />
                   </td>
-                  <td>
+                  <td data-label="Replied">
                     <input type="checkbox" checked={!!c.response_received} aria-label={`${c.person} replied`}
                       onChange={(e) => void change(c, { response_received: e.target.checked ? 1 : 0 })} />
                   </td>
                   <td className="nowrap">{c.date}</td>
-                  <td className="muted small">{c.notes}</td>
+                  <td className="wide muted small">{c.notes}</td>
                 </tr>
               ))}
             </tbody>

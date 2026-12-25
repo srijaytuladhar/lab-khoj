@@ -84,7 +84,7 @@ export default function JobsBoard({ jobs, onError, onReload }: {
   onError: (message: string) => void
   onReload: () => void
 }) {
-  const [collapsed, setCollapsed] = useState<Set<JobStatus>>(new Set(['rejected', 'discarded']))
+  const [collapsed, setCollapsed] = useState<Set<JobStatus>>(new Set(['interview', 'offer', 'discarded']))
   const [dragged, setDragged] = useState<Job | null>(null)
   const [discarding, setDiscarding] = useState<Job | null>(null)
   const [moving, setMoving] = useState<{ id: number; status: JobStatus } | null>(null)
