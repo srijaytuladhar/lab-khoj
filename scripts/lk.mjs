@@ -41,6 +41,11 @@ function columns(flags) {
   return out
 }
 
+const localToday = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 const get = (db, id) => {
   const row = db.prepare('SELECT * FROM applications WHERE id = ?').get(id)
   if (!row) throw new Error(`No application with id ${id}`)
@@ -150,7 +155,7 @@ const commands = {
     const clean = (v) => v?.trim() || null
     const sn = db.prepare('SELECT COALESCE(MAX(sn), 0) + 1 AS n FROM connections').get().n
     const id = Number(db.prepare(`INSERT INTO connections (sn, person, company_role, date, connection_status, country, notes, linkedin_url)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(sn, person.trim(), clean(role), clean(date), status, clean(country)?.toUpperCase() ?? null, clean(notes), clean(url)).lastInsertRowid)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(sn, person.trim(), clean(role), clean(date) ?? (status !== 'not_sent' ? localToday() : null), status, clean(country)?.toUpperCase() ?? null, clean(notes), clean(url)).lastInsertRowid)
     return db.prepare('SELECT * FROM connections WHERE id = ?').get(id)
   },
 

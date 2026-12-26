@@ -219,6 +219,11 @@ export function updateConnection(
   })
 }
 
+const localToday = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export function createConnection(input: NewConnection) {
   const clean = (value?: string) => value?.trim() || null
   return mutate((db) => {
@@ -229,7 +234,8 @@ export function createConnection(input: NewConnection) {
       [
         input.person.trim(),
         clean(input.company_role),
-        clean(input.date),
+        // A request created as already sent is dated today unless a date is given.
+        clean(input.date) ?? ((input.connection_status ?? 'not_sent') !== 'not_sent' ? localToday() : null),
         input.message_sent ? 1 : 0,
         input.connection_status ?? 'not_sent',
         clean(input.country)?.toUpperCase() ?? null,
@@ -243,6 +249,55 @@ export function createConnection(input: NewConnection) {
 
 export const setConnectionStatus = (id: number, status: ConnectionStatus) =>
   updateConnection(id, { connection_status: status })
+
+// ---------- dashboard ----------
+
+/** Statuses meaning an email reached the professor, as on the board's analytics. */
+const MAILED_SQL = "('sent','response_received','accepted','rejected')"
+
+export interface DashboardData {
+  /** Local calendar days (YYYY-MM-DD), one entry per item. */
+  emails: string[]
+  requests: string[]
+  applied: string[]
+  /** Items that count but have no date, so they cannot be put on a day. */
+  undated: { emails: number; requests: number; applied: number }
+}
+
+const localDay = (utc: string) => {
+  const d = new Date(utc.replace(' ', 'T') + 'Z')
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** The days things were sent. An email's day is the date typed on the application, else when it first reached a mailed status. */
+export const dashboardData = () =>
+  read((db): DashboardData => {
+    const apps = rows<{ date: string | null; first: string | null }>(
+      db,
+      `SELECT a.date AS date,
+         (SELECT MIN(h.changed_at) FROM status_history h WHERE h.application_id = a.id AND h.to_status IN ${MAILED_SQL}) AS first
+       FROM applications a WHERE a.status IN ${MAILED_SQL}`,
+    )
+    const emails = apps.flatMap((a) => (a.date ? [a.date] : a.first ? [localDay(a.first)] : []))
+    const requestRows = rows<{ date: string | null }>(db, "SELECT date FROM connections WHERE connection_status != 'not_sent'")
+    const requests = requestRows.flatMap((r) => (r.date ? [r.date] : []))
+    const appliedRows = rows<{ applied_date: string }>(db, 'SELECT applied_date FROM jobs WHERE applied_date IS NOT NULL')
+    const applied = appliedRows.map((r) => r.applied_date)
+    return {
+      emails,
+      requests,
+      applied,
+      undated: {
+        emails: apps.length - emails.length,
+        requests: requestRows.length - requests.length,
+        applied: rows<{ n: number }>(
+          db,
+          "SELECT COUNT(*) AS n FROM jobs WHERE applied_date IS NULL AND status IN ('applied','response_received','interview','offer','rejected')",
+        )[0]!.n,
+      },
+    }
+  })
 
 // ---------- jobs ----------
 

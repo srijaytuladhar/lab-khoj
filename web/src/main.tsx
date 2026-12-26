@@ -4,6 +4,7 @@ import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-
 import ApplicationPage from './pages/Application'
 import Board from './pages/Board'
 import Connections from './pages/Connections'
+import Dashboard from './pages/Dashboard'
 import JobPage from './pages/JobPage'
 import Jobs from './pages/Jobs'
 import Prompt from './pages/Prompt'
@@ -18,6 +19,7 @@ const COLLAPSED_KEY = 'lk:sidebar-collapsed'
 const ICONS = {
   phd: <><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11.2v4.3c0 1.2 2.7 2.5 6 2.5s6-1.3 6-2.5v-4.3" /><path d="M22 9v5" /></>,
   connection: <><circle cx="9" cy="8" r="3.2" /><path d="M2.5 19c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5" /><path d="M16 5.2a3.2 3.2 0 010 5.6" /><path d="M18.5 14c1.9.7 3 2.3 3 5" /></>,
+  dashboard: <><rect x="3" y="3" width="7" height="8" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="15" width="7" height="6" rx="1.5" /></>,
   jobs: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2" /><path d="M3 13h18" /></>,
   prompt: <><path d="M4 17l6-6-6-6" /><path d="M12 19h8" /></>,
   profile: <><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5" /></>,
@@ -45,6 +47,7 @@ function Sidebar() {
     })
   const { pathname } = useLocation()
   const inConnections = pathname.startsWith('/connections')
+  const inPhd = pathname.startsWith('/phd') || pathname.startsWith('/app')
   const inProfile = pathname.startsWith('/profile')
   const inPrompt = pathname.startsWith('/prompt')
   const inJobs = pathname.startsWith('/jobs')
@@ -58,7 +61,10 @@ function Sidebar() {
         </button>
       </div>
       <nav aria-label="Sections">
-        <NavLink to="/" className={inConnections || inProfile || inPrompt || inJobs ? '' : 'active'} title="PhD">
+        <NavLink to="/" end className={pathname === '/' ? 'active' : ''} title="Dashboard">
+          <Icon name="dashboard" /><span className="nav-label">Dashboard</span>
+        </NavLink>
+        <NavLink to="/phd" className={inPhd ? 'active' : ''} title="PhD">
           <Icon name="phd" /><span className="nav-label">PhD</span>
         </NavLink>
         <NavLink to="/connections" className={inConnections ? 'active' : ''} title="Connection">
@@ -85,7 +91,7 @@ function Sidebar() {
 
 function Layout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation()
-  const inPhd = !pathname.startsWith('/connections') && !pathname.startsWith('/prompt') && !pathname.startsWith('/jobs')
+  const inPhd = pathname.startsWith('/phd') || pathname.startsWith('/app') || pathname.startsWith('/profile')
   return (
     <div className="shell">
       <Sidebar />
@@ -93,7 +99,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         {inPhd && (
           <header className="topbar no-print">
             <nav>
-              <NavLink to="/" end>Board</NavLink>
+              <NavLink to="/phd" end>Board</NavLink>
               <NavLink to="/profile">Profile</NavLink>
             </nav>
           </header>
@@ -109,14 +115,15 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <Routes>
         <Route path="/print" element={<Print />} />
-        <Route path="/" element={<Layout><Board /></Layout>} />
+        <Route path="/" element={<Layout><Dashboard /></Layout>} />
+        <Route path="/phd" element={<Layout><Board /></Layout>} />
         <Route path="/app/:id" element={<Layout><ApplicationPage /></Layout>} />
         <Route path="/jobs" element={<Layout><Jobs /></Layout>} />
         <Route path="/jobs/:id" element={<Layout><JobPage /></Layout>} />
         <Route path="/prompt" element={<Layout><Prompt /></Layout>} />
         <Route path="/profile" element={<Layout><Profile /></Layout>} />
         <Route path="/connections" element={<Layout><Connections /></Layout>} />
-        <Route path="*" element={<Layout><p className="empty">Page not found. <Link to="/">Back to the board</Link></p></Layout>} />
+        <Route path="*" element={<Layout><p className="empty">Page not found. <Link to="/">Back to the dashboard</Link></p></Layout>} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

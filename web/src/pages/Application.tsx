@@ -26,7 +26,7 @@ export default function ApplicationPage() {
 
   if (!data) return <LoadState error={error} />
   const app = data.application
-  if (!app) return <p className="empty">This application does not exist. <Link to="/">Back to the board</Link></p>
+  if (!app) return <p className="empty">This application does not exist. <Link to="/phd">Back to the board</Link></p>
 
   const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'proposal'
   const path = `${app.folder}/${tab}.md`
@@ -34,7 +34,7 @@ export default function ApplicationPage() {
 
   return (
     <div className="page">
-      <Link to="/" className="small">← Board</Link>
+      <Link to="/phd" className="small">← Board</Link>
       <header className="app-head">
         <div>
           <h1>{app.university}</h1>

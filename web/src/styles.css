@@ -362,3 +362,26 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
 .card.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tag.match { background: color-mix(in srgb, #8a63d2 16%, var(--surface)); border-color: #8a63d2; color: #8a63d2; }
 @media (prefers-color-scheme: dark) { .tag.match { color: #bfa3f2; border-color: #9a78e0; } }
+
+/* Dashboard */
+.dashboard { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-other: #a3a3a0; max-width: 64rem; }
+@media (prefers-color-scheme: dark) {
+  .dashboard { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-other: #6b6b70; }
+}
+.period { margin-top: 18px; }
+.period h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.score-card { padding: 10px 14px 12px; }
+.score-card h3 { margin: 0; font-size: 0.85rem; font-weight: 600; }
+.score-card h3 a { color: inherit; text-decoration: none; }
+.score-card h3 a:hover { text-decoration: underline; }
+.score-card .score { margin: 2px 0 0; font-size: 2.4rem; font-weight: 700; line-height: 1.1; }
+.score-card p { margin: 0; }
+.score-card .up { color: #2e9e57; }
+.score-card .down { color: #d0443a; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 76px; margin-top: 10px; }
+.bar-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.bar { width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; }
+.bar-n { font-size: 0.65rem; color: var(--muted); line-height: 1.2; }
+.bar-tick { font-size: 0.7rem; color: var(--muted); margin-top: 3px; line-height: 1; }
+.bar-tick.now { color: var(--text); font-weight: 700; }

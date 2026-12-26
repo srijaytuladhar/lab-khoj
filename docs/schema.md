@@ -11,6 +11,8 @@ The schema lives in `scripts/db-init.mjs`.
 
 **jobs**: `id`, `title`, `company`, `location`, `country` (ISO alpha-2), `url` (unique), `source`, `posted_date`, `status`, `sponsorship` (`stated`, `likely`, `weak`, `unknown`), `visa_note` (the evidence), `remote` (`remote`, `hybrid`, `onsite`), `salary`, `level`, `notes`, `applied_date`, `folder`, `match_score` (0-100, Claude's estimate), `created_at`, `updated_at`. Job statuses: `saved`, `applied`, `response_received`, `interview`, `offer`, `rejected`, `on_hold` (temporarily on hold; the app asks for optional remarks, saved to the top of the notes as "On hold <date>: <reason>"), `discarded`. Found with the Apify connector, shown on the Jobs board.
 
+**connections**: `person`, `company_role`, `connection_status` (`not_sent`, `sent`, `pending`, `accepted`, `declined`), `date` (the day the request was sent), `country`, `notes`, `linkedin_url`. A database trigger sets `date` to today (local) the first time `connection_status` leaves `not_sent` with no date, so the dashboard can count requests per day. `add-connection` with a status other than `not_sent` does the same.
+
 ## Statuses
 | Status | Meaning |
 |---|---|

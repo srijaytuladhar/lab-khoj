@@ -58,6 +58,14 @@ CREATE TABLE IF NOT EXISTS connections (
   created_at        TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- The dashboard counts requests by the day they were sent. Moving a connection out of not_sent
+-- stamps today (local) when it has no date, whichever way the change is made (app, CLI, anything).
+CREATE TRIGGER IF NOT EXISTS connections_stamp_sent_date
+AFTER UPDATE OF connection_status ON connections
+WHEN NEW.date IS NULL AND NEW.connection_status != 'not_sent'
+BEGIN
+  UPDATE connections SET date = date('now', 'localtime') WHERE id = NEW.id;
+END;
 CREATE TABLE IF NOT EXISTS jobs (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   title         TEXT NOT NULL,
