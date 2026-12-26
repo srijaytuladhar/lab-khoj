@@ -10,6 +10,8 @@ import Jobs from './pages/Jobs'
 import Prompt from './pages/Prompt'
 import Print from './pages/Print'
 import Profile from './pages/Profile'
+import { pendingCounts } from './lib/store'
+import { useLive } from './lib/useLive'
 import './styles.css'
 import './print.css'
 
@@ -35,6 +37,12 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   )
 }
 
+/** How many are still waiting to be sent. Hidden at zero. */
+function Badge({ n, what }: { n?: number; what: string }) {
+  if (!n) return null
+  return <span className="nav-badge" title={`${n} ${what}`} aria-label={`${n} ${what}`}>{n > 99 ? '99+' : n}</span>
+}
+
 function Sidebar() {
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem(COLLAPSED_KEY)
@@ -46,6 +54,7 @@ function Sidebar() {
       return !current
     })
   const { pathname } = useLocation()
+  const { data: pending } = useLive(pendingCounts, (path) => path === 'labkhoj.db', 'pending')
   const inConnections = pathname.startsWith('/connections')
   const inPhd = pathname.startsWith('/phd') || pathname.startsWith('/app')
   const inProfile = pathname.startsWith('/profile')
@@ -65,13 +74,13 @@ function Sidebar() {
           <Icon name="dashboard" /><span className="nav-label">Dashboard</span>
         </NavLink>
         <NavLink to="/phd" className={inPhd ? 'active' : ''} title="PhD">
-          <Icon name="phd" /><span className="nav-label">PhD</span>
+          <Icon name="phd" /><span className="nav-label">PhD</span><Badge n={pending?.drafts} what="PhD drafts left to send" />
         </NavLink>
         <NavLink to="/connections" className={inConnections ? 'active' : ''} title="Connection">
-          <Icon name="connection" /><span className="nav-label">Connection</span>
+          <Icon name="connection" /><span className="nav-label">Connection</span><Badge n={pending?.notSent} what="connection requests left to send" />
         </NavLink>
         <NavLink to="/jobs" className={inJobs ? 'active' : ''} title="Jobs">
-          <Icon name="jobs" /><span className="nav-label">Jobs</span>
+          <Icon name="jobs" /><span className="nav-label">Jobs</span><Badge n={pending?.saved} what="saved jobs left to apply to" />
         </NavLink>
         <NavLink to="/prompt" className={inPrompt ? 'active' : ''} title="Prompt">
           <Icon name="prompt" /><span className="nav-label">Prompt</span>

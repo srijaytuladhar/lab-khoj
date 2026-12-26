@@ -385,3 +385,13 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
 .bar-n { font-size: 0.65rem; color: var(--muted); line-height: 1.2; }
 .bar-tick { font-size: 0.7rem; color: var(--muted); margin-top: 3px; line-height: 1; }
 .bar-tick.now { color: var(--text); font-weight: 700; }
+.achieved { color: #2e9e57; font-weight: 600; }
+
+/* Navbar badges: items still waiting to be sent */
+.sidebar nav a { position: relative; }
+.nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--column); color: var(--text); font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center; border: 1px solid var(--border); }
+.sidebar nav a.active .nav-badge { background: var(--surface); }
+.sidebar.collapsed .nav-badge { position: absolute; top: 1px; right: 4px; margin: 0; min-width: 16px; padding: 0 4px; line-height: 14px; font-size: 0.62rem; }
+@media (max-width: 640px) {
+  .sidebar .nav-badge, .sidebar.collapsed .nav-badge { position: absolute; top: 0; left: 50%; right: auto; margin: 0 0 0 6px; min-width: 16px; padding: 0 4px; line-height: 14px; font-size: 0.62rem; }
+}

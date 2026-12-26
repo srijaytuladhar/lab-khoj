@@ -93,6 +93,34 @@ function Period({ title, subtitle, buckets, data, versusLabel }: {
   )
 }
 
+const PENDING = [
+  { id: 'drafts', label: 'PhD drafts', note: 'emails not sent yet', color: 'var(--series-1)', to: '/phd' },
+  { id: 'notSent', label: 'Connections not sent', note: 'requests not sent yet', color: 'var(--series-2)', to: '/connections' },
+  { id: 'saved', label: 'Jobs saved', note: 'not applied to yet', color: 'var(--series-3)', to: '/jobs' },
+] as const
+
+function Pending({ data }: { data: DashboardData }) {
+  return (
+    <section className="period" aria-label="Pending">
+      <h2>Pending <span className="muted small">still to send</span></h2>
+      <div className="score-grid pending-grid">
+        {PENDING.map((p) => {
+          const waiting = data.pending[p.id]
+          return (
+            <div key={p.id} className="stat score-card">
+              <h3><Link to={p.to}>{p.label}</Link></h3>
+              <p className="score" style={{ color: p.color }}>{waiting}</p>
+              {waiting === 0
+                ? <p className="achieved small"><span aria-hidden="true">✓</span> All caught up</p>
+                : <p className="muted small">{p.note}</p>}
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 export default function Dashboard() {
   const { data, error } = useLive(dashboardData, (path) => path === 'labkhoj.db', 'dashboard')
   if (!data) return <LoadState error={error} />
@@ -117,6 +145,7 @@ export default function Dashboard() {
     <div className="page dashboard">
       <h1>Dashboard</h1>
       <p className="muted small">{today.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      <Pending data={data} />
       <Period title="Daily score" subtitle="last 7 days" buckets={days} data={data} versusLabel="Yesterday" />
       <Period
         title="Weekly score"

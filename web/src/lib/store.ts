@@ -262,7 +262,26 @@ export interface DashboardData {
   applied: string[]
   /** Items that count but have no date, so they cannot be put on a day. */
   undated: { emails: number; requests: number; applied: number }
+  pending: Pending
 }
+
+/** What is still waiting to be sent: PhD drafts, connections not sent, saved jobs. Discarded items do not count. */
+export interface Pending {
+  drafts: number
+  notSent: number
+  saved: number
+}
+
+const pendingIn = (db: Database): Pending => {
+  const n = (sql: string) => rows<{ n: number }>(db, sql)[0]!.n
+  return {
+    drafts: n("SELECT COUNT(*) AS n FROM applications WHERE status = 'draft'"),
+    notSent: n("SELECT COUNT(*) AS n FROM connections WHERE connection_status = 'not_sent'"),
+    saved: n("SELECT COUNT(*) AS n FROM jobs WHERE status = 'saved'"),
+  }
+}
+
+export const pendingCounts = () => read(pendingIn)
 
 const localDay = (utc: string) => {
   const d = new Date(utc.replace(' ', 'T') + 'Z')
@@ -288,6 +307,7 @@ export const dashboardData = () =>
       emails,
       requests,
       applied,
+      pending: pendingIn(db),
       undated: {
         emails: apps.length - emails.length,
         requests: requestRows.length - requests.length,
