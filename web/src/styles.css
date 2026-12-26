@@ -165,7 +165,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .board-page { padding: 16px 20px; height: calc(100dvh - 45px); display: flex; flex-direction: column; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
 .toolbar input { flex: 1; max-width: 24rem; }
-.toolbar a { margin-left: auto; }
+.toolbar input + button { margin-left: auto; }
 .board { display: flex; gap: 10px; align-items: stretch; overflow-x: auto; flex: 1; min-height: 320px; padding-bottom: 8px; }
 .column { flex: 1 1 0; min-width: 190px; background: var(--column); border: 1px solid transparent; border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
 /* Outcome columns are tinted over the theme's column colour, so both light and dark stay readable. */
@@ -299,7 +299,6 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
   .column { flex: 0 0 84vw; scroll-snap-align: start; }
   .toolbar { gap: 8px; }
   .toolbar input { min-width: 0; }
-  .toolbar a { display: none; } /* Profile is already in the top bar */
   /* The side rail becomes a bottom tab bar, so content gets the full width. Collapsing has no meaning here. */
   .shell { --tabbar: calc(56px + env(safe-area-inset-bottom)); display: block; padding-bottom: var(--tabbar); }
   .sidebar, .sidebar.collapsed { position: fixed; inset: auto 0 0 0; z-index: 20; width: auto; height: var(--tabbar); flex-direction: row; gap: 0; padding: 4px 4px env(safe-area-inset-bottom); border-right: 0; border-top: 1px solid var(--border); }
@@ -308,7 +307,7 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
   .sidebar nav.sidebar-bottom { flex: 1; margin: 0; }
   .sidebar nav a, .sidebar.collapsed nav a, .sidebar.collapsed nav.sidebar-bottom a { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; font-size: 0.72rem; }
   .sidebar .nav-label, .sidebar.collapsed .nav-label { display: block; }
-  /* The tab bar already links to the board and the profile. */
+  /* The tab bar already links to the board. */
   .topbar { display: none; }
   .board-page { height: calc(100dvh - var(--tabbar, 0px)); padding-top: 10px; }
   .board-page.full { height: calc(100dvh - var(--tabbar, 0px)); }
@@ -394,4 +393,16 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
 .sidebar.collapsed .nav-badge { position: absolute; top: 1px; right: 4px; margin: 0; min-width: 16px; padding: 0 4px; line-height: 14px; font-size: 0.62rem; }
 @media (max-width: 640px) {
   .sidebar .nav-badge, .sidebar.collapsed .nav-badge { position: absolute; top: 0; left: 50%; right: auto; margin: 0 0 0 6px; min-width: 16px; padding: 0 4px; line-height: 14px; font-size: 0.62rem; }
+}
+
+/* Slightly translucent navigation: the theme's own surface colour, with a light blur. */
+.sidebar, .topbar {
+  /* The faint sheen gives the glass something to show where no page content passes behind it. */
+  background:
+    linear-gradient(165deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 45%, color-mix(in srgb, var(--accent) 8%, transparent)),
+    color-mix(in srgb, var(--surface) 50%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar, .topbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

@@ -1,6 +1,5 @@
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import Analytics from '../components/Analytics'
 import { CardBody } from '../components/Card'
 import Column from '../components/Column'
@@ -64,7 +63,6 @@ export default function Board() {
     <div className="board-page">
       <div className="toolbar">
         <input type="search" placeholder="Search university, professor, area…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Link to="/profile">Profile</Link>
         <button className="primary" onClick={() => setAdding(true)}>+ New</button>
       </div>
       {data.length > 0 && <Analytics apps={data} />}

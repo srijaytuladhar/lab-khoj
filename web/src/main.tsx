@@ -109,7 +109,6 @@ function Layout({ children }: { children: React.ReactNode }) {
           <header className="topbar no-print">
             <nav>
               <NavLink to="/phd" end>Board</NavLink>
-              <NavLink to="/profile">Profile</NavLink>
             </nav>
           </header>
         )}
