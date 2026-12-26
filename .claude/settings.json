@@ -4,5 +4,19 @@
       "Edit(/input/**)",
       "Edit(/data/labkhoj.db)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/check-update.mjs",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
