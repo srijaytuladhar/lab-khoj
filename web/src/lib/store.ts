@@ -257,7 +257,7 @@ export function setJobStatus(id: number, status: JobStatus, remarks = '') {
       db.run(
         `UPDATE jobs SET notes = ? || date('now') || ': ' || ? || COALESCE(char(10) || NULLIF(notes, ''), '') WHERE id = ?`,
         // One line, so the job page can tell the reason from the older notes.
-        [status === 'discarded' ? 'Discarded ' : '', remarks.trim().replace(/\s*\n\s*/g, ' '), id],
+        [status === 'discarded' ? 'Discarded ' : status === 'on_hold' ? 'On hold ' : '', remarks.trim().replace(/\s*\n\s*/g, ' '), id],
       )
     }
     db.run(

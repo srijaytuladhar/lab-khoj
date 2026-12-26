@@ -112,6 +112,7 @@ export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
   interview: 'Interview',
   offer: 'Offer',
   rejected: 'Rejected',
+  on_hold: 'Temporarily on hold',
   discarded: 'Discarded',
 }
 

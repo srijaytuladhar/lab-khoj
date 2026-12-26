@@ -9,7 +9,7 @@ The schema lives in `scripts/db-init.mjs`.
 
 **messages**: `id`, `application_id`, `direction` (`me` = the applicant, `them` = the professor), `body`, `sent_at` (UTC), `created_at`. The user logs them in the app's Conversation tab; read them with `lk messages <id>` before drafting a follow-up.
 
-**jobs**: `id`, `title`, `company`, `location`, `country` (ISO alpha-2), `url` (unique), `source`, `posted_date`, `status`, `sponsorship` (`stated`, `likely`, `weak`, `unknown`), `visa_note` (the evidence), `remote` (`remote`, `hybrid`, `onsite`), `salary`, `level`, `notes`, `applied_date`, `folder`, `match_score` (0-100, Claude's estimate), `created_at`, `updated_at`. Job statuses: `saved`, `applied`, `response_received`, `interview`, `offer`, `rejected`, `discarded`. Found with the Apify connector, shown on the Jobs board.
+**jobs**: `id`, `title`, `company`, `location`, `country` (ISO alpha-2), `url` (unique), `source`, `posted_date`, `status`, `sponsorship` (`stated`, `likely`, `weak`, `unknown`), `visa_note` (the evidence), `remote` (`remote`, `hybrid`, `onsite`), `salary`, `level`, `notes`, `applied_date`, `folder`, `match_score` (0-100, Claude's estimate), `created_at`, `updated_at`. Job statuses: `saved`, `applied`, `response_received`, `interview`, `offer`, `rejected`, `on_hold` (temporarily on hold; the app asks for optional remarks, saved to the top of the notes as "On hold <date>: <reason>"), `discarded`. Found with the Apify connector, shown on the Jobs board.
 
 ## Statuses
 | Status | Meaning |

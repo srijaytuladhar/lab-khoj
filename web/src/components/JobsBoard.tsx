@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import DiscardDialog from './DiscardDialog'
+import RemarksDialog from './RemarksDialog'
 import { setJobStatus, tailoredJobs } from '../lib/store'
 import { JOB_SPONSORSHIP_LABELS, JOB_STATUSES, JOB_STATUS_LABELS, type Job, type JobStatus } from '../lib/types'
 import { useLive } from '../lib/useLive'
@@ -86,7 +86,7 @@ export default function JobsBoard({ jobs, onError, onReload }: {
 }) {
   const [collapsed, setCollapsed] = useState<Set<JobStatus>>(new Set(['interview', 'offer', 'discarded']))
   const [dragged, setDragged] = useState<Job | null>(null)
-  const [discarding, setDiscarding] = useState<Job | null>(null)
+  const [asking, setAsking] = useState<{ job: Job; status: 'discarded' | 'on_hold' } | null>(null)
   const [moving, setMoving] = useState<{ id: number; status: JobStatus } | null>(null)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -110,7 +110,7 @@ export default function JobsBoard({ jobs, onError, onReload }: {
     const job = jobs.find((j) => j.id === active.id)
     const status = over?.id as JobStatus | undefined
     if (!job || !status || status === job.status) return
-    if (status === 'discarded') return setDiscarding(job)
+    if (status === 'discarded' || status === 'on_hold') return setAsking({ job, status })
     setMoving({ id: job.id, status })
     onError('')
     try {
@@ -148,7 +148,7 @@ export default function JobsBoard({ jobs, onError, onReload }: {
           />
         ))}
       </div>
-      {discarding && <DiscardDialog job={discarding} onClose={() => setDiscarding(null)} />}
+      {asking && <RemarksDialog job={asking.job} status={asking.status} onClose={() => setAsking(null)} />}
       <DragOverlay dropAnimation={null}>{dragged && <article className="card overlay"><CardBody job={dragged} /></article>}</DragOverlay>
     </DndContext>
   )

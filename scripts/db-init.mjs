@@ -113,6 +113,24 @@ export function upgradeStatuses(db) {
   return true
 }
 
+// Same rebuild for jobs when a job status is added. Nothing points at jobs, so no foreign keys to switch off.
+export function upgradeJobStatuses(db) {
+  const { sql } = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'jobs'").get()
+  if (JOB_STATUSES.every((status) => sql.includes(`'${status}'`))) return false
+  const start = SCHEMA.indexOf('CREATE TABLE IF NOT EXISTS jobs')
+  const create = SCHEMA.slice(start, SCHEMA.indexOf('\n);', start) + 3).replace('IF NOT EXISTS jobs', 'jobs_new')
+  db.transaction(() => {
+    const sequence = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'jobs'").get()?.seq
+    const columns = db.prepare('PRAGMA table_info(jobs)').all().map((c) => c.name).join(', ')
+    db.exec(create)
+    db.exec(`INSERT INTO jobs_new (${columns}) SELECT ${columns} FROM jobs`)
+    db.exec('DROP TABLE jobs')
+    db.exec('ALTER TABLE jobs_new RENAME TO jobs')
+    if (sequence) db.prepare("UPDATE sqlite_sequence SET seq = ? WHERE name = 'jobs'").run(sequence)
+  })()
+  return true
+}
+
 export function initDb() {
   for (const dir of ['backups', 'profile', 'applications']) mkdirSync(join(DATA, dir), { recursive: true })
   for (const dir of ['cv', 'proposal', 'notes']) mkdirSync(join(ROOT, 'input', dir), { recursive: true })
@@ -124,8 +142,9 @@ export function initDb() {
   const jobColumns = db.prepare('PRAGMA table_info(jobs)').all().map((c) => c.name)
   if (!jobColumns.includes('folder')) db.exec('ALTER TABLE jobs ADD COLUMN folder TEXT')
   if (!jobColumns.includes('match_score')) db.exec('ALTER TABLE jobs ADD COLUMN match_score INTEGER CHECK (match_score BETWEEN 0 AND 100)')
+  const upgradedJobs = upgradeJobStatuses(db)
   db.close()
-  return { ok: true, db: 'data/labkhoj.db', created, upgraded }
+  return { ok: true, db: 'data/labkhoj.db', created, upgraded: upgraded || upgradedJobs }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

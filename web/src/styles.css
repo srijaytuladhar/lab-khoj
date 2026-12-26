@@ -347,6 +347,7 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
 .column[data-status='applied'] { background: color-mix(in srgb, #3b74e0 13%, var(--column)); }
 .column[data-status='interview'] { background: color-mix(in srgb, #e08a00 14%, var(--column)); }
 .column[data-status='offer'] { background: color-mix(in srgb, #2e9e57 14%, var(--column)); }
+.column[data-status='on_hold'] { background: color-mix(in srgb, #9b6bd6 14%, var(--column)); }
 .column[data-status='discarded'] { background: color-mix(in srgb, #8a8a95 14%, var(--column)); }
 .tag.visa-stated { background: color-mix(in srgb, #2e9e57 16%, var(--surface)); border-color: #2e9e57; color: #2e9e57; }
 .tag.visa-likely { background: color-mix(in srgb, #3b74e0 14%, var(--surface)); border-color: #3b74e0; color: #3b74e0; }

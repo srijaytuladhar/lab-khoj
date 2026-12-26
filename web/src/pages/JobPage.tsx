@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import CopyButton from '../components/CopyButton'
-import DiscardDialog from '../components/DiscardDialog'
 import DocumentView from '../components/DocumentView'
 import JobDownload from '../components/JobDownload'
 import LoadState from '../components/LoadState'
 import MatchView from '../components/MatchView'
+import RemarksDialog from '../components/RemarksDialog'
 import { getJob, setJobStatus } from '../lib/store'
 import { JOB_SPONSORSHIP_LABELS, JOB_STATUSES, JOB_STATUS_LABELS, type JobStatus } from '../lib/types'
 import { useLive } from '../lib/useLive'
@@ -24,7 +24,7 @@ export default function JobPage() {
   const { data: job, error } = useLive(() => getJob(id), (path) => path === 'labkhoj.db', `job-${id}`)
   const [params, setParams] = useSearchParams()
   const [saveError, setSaveError] = useState('')
-  const [discarding, setDiscarding] = useState(false)
+  const [asking, setAsking] = useState<'discarded' | 'on_hold' | null>(null)
 
   if (job === undefined) return <LoadState error={error} />
   if (!job) return <p className="empty">This job does not exist. <Link to="/jobs">Back to the jobs board</Link></p>
@@ -32,9 +32,10 @@ export default function JobPage() {
   const tab = TABS.find((t) => t.key === params.get('tab')) ?? TABS[0]
   const path = `${job.folder}/${tab.file}`
   const posting = job.url && /^https?:\/\//i.test(job.url) ? job.url : null
-  // setJobStatus puts "Discarded <date>: <reason>" on the first line of the notes.
-  const discarded = job.status === 'discarded' ? job.notes?.match(/^Discarded (\d{4}-\d{2}-\d{2}): (.*)\n?/) : null
-  const notes = discarded ? job.notes?.slice(discarded[0].length) : job.notes
+  // setJobStatus puts "Discarded <date>: <reason>" or "On hold <date>: <reason>" on the first line of the notes.
+  const reasonPattern = job.status === 'discarded' ? /^(Discarded) (\d{4}-\d{2}-\d{2}): (.*)\n?/ : job.status === 'on_hold' ? /^(On hold) (\d{4}-\d{2}-\d{2}): (.*)\n?/ : null
+  const reason = reasonPattern ? job.notes?.match(reasonPattern) : null
+  const notes = reason ? job.notes?.slice(reason[0].length) : job.notes
 
   return (
     <div className="page">
@@ -55,7 +56,7 @@ export default function JobPage() {
             <span className={`tag visa-${job.sponsorship}`}>{JOB_SPONSORSHIP_LABELS[job.sponsorship]}</span>
           </p>
           {job.visa_note && <p className="muted small">Visa: {job.visa_note}</p>}
-          {discarded && <p className="discard-reason"><strong>Discarded {discarded[1]}:</strong> {discarded[2]}</p>}
+          {reason && <p className="discard-reason"><strong>{reason[1]} {reason[2]}:</strong> {reason[3]}</p>}
           {notes && <p className="muted small">{notes}</p>}
           <p className="muted small">
             {[job.salary, job.posted_date && `Posted ${job.posted_date}`, job.applied_date && `Applied ${job.applied_date}`, job.source && `Found on ${job.source}`]
@@ -68,7 +69,7 @@ export default function JobPage() {
             value={job.status}
             onChange={(e) => {
               const status = e.target.value as JobStatus
-              if (status === 'discarded') return setDiscarding(true)
+              if (status === 'discarded' || status === 'on_hold') return setAsking(status)
               void setJobStatus(job.id, status).then(() => setSaveError(''), (err: Error) => setSaveError(err.message))
             }}
           >
@@ -77,7 +78,7 @@ export default function JobPage() {
         </label>
       </header>
       {saveError && <p className="error">{saveError}</p>}
-      {discarding && <DiscardDialog job={job} onClose={() => setDiscarding(false)} />}
+      {asking && <RemarksDialog job={job} status={asking} onClose={() => setAsking(null)} />}
 
       <div className="tabs" role="tablist">
         {TABS.map((t) => (

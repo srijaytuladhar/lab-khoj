@@ -4,7 +4,7 @@ export const STATUSES = ['draft', 'sent', 'response_received', 'accepted', 'reje
 
 export const CONNECTION_STATUSES = ['not_sent', 'sent', 'pending', 'accepted', 'declined']
 
-export const JOB_STATUSES = ['saved', 'applied', 'response_received', 'interview', 'offer', 'rejected', 'discarded']
+export const JOB_STATUSES = ['saved', 'applied', 'response_received', 'interview', 'offer', 'rejected', 'on_hold', 'discarded']
 
 /** How sure the posting is about visa help: stated outright, likely (relocation offered), or only weakly signalled. */
 export const JOB_SPONSORSHIP = ['stated', 'likely', 'weak', 'unknown']
