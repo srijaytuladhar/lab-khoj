@@ -123,6 +123,8 @@ export function experienceLabel(range: [number, number]) {
 
 export interface JobSearch {
   roles: string[]
+  /** The languages and frameworks the applicant mainly works in. */
+  stack: string[]
   /** ISO alpha-2 codes from COUNTRIES. */
   countries: string[]
   visa: boolean
@@ -132,11 +134,12 @@ export interface JobSearch {
   notes: string
 }
 
-export function jobPrompt({ roles, countries, visa, days, experience, notes }: JobSearch) {
+export function jobPrompt({ roles, stack, countries, visa, days, experience, notes }: JobSearch) {
   const places = COUNTRIES.filter((c) => countries.includes(c.code)).map((c) => `${c.name} (${c.code})`)
   return `Find job openings for me and add the ones I pick to my Jobs board.
 
 Roles: ${roles.join(', ') || 'TODO: choose at least one role'}
+Primary stack: ${stack.length ? `${stack.join(', ')}. Use it in the search keywords, keep jobs that ask for at least one of these as a main skill, and rank those matching more of them higher.` : 'not specified; judge fit from my profile.'}
 Countries: ${places.join(', ') || 'TODO: choose at least one country'}
 Posted within: ${days === 1 ? 'the last day' : `the last ${days} days`}
 Years of experience: ${experienceText(experience)}${experienceText(experience) === 'any' ? '' : '. Keep only jobs whose stated requirement overlaps this; keep jobs that state none and say so in the table.'}

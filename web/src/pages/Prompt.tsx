@@ -13,7 +13,7 @@ type Mode = 'phd' | 'job' | 'connection'
 const JOBS_KEY = 'lk:dream-jobs'
 const DEFAULT_JOBS = ['Software Engineer', 'Data Engineer']
 const SEARCH_KEY = 'lk:job-search'
-const DEFAULT_SEARCH: JobSearch = { roles: ['Software Engineer'], countries: [], visa: true, days: 7, experience: [0, MAX_EXPERIENCE], notes: '' }
+const DEFAULT_SEARCH: JobSearch = { roles: ['Software Engineer'], stack: [], countries: [], visa: true, days: 7, experience: [0, MAX_EXPERIENCE], notes: '' }
 
 function savedSearch(): JobSearch {
   try {
@@ -23,7 +23,8 @@ function savedSearch(): JobSearch {
       // Searches saved before the experience range existed keep their other fields.
       const e = s.experience
       const valid = Array.isArray(e) && e.length === 2 && e.every((n) => Number.isInteger(n) && n >= 0 && n <= MAX_EXPERIENCE) && e[0] <= e[1]
-      return { ...s, experience: valid ? e : DEFAULT_SEARCH.experience } as JobSearch
+      // The same for searches saved before the primary stack existed.
+      return { ...s, stack: strings(s.stack) ? s.stack : [], experience: valid ? e : DEFAULT_SEARCH.experience } as JobSearch
     }
   } catch {
     // fall through to the defaults

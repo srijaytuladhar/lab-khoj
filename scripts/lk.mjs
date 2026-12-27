@@ -19,6 +19,7 @@ lk jobs [--status <job status>]
 lk add-job --title <t> --company <c> [--location] [--country AU] [--url] [--source] [--posted YYYY-MM-DD] [--status saved] [--sponsorship stated|likely|weak|unknown] [--visa "evidence"] [--remote remote|hybrid|onsite] [--salary] [--level] [--notes]
 lk update-job <id> [--title] [--company] [--location] [--country] [--url] [--source] [--posted] [--status] [--sponsorship] [--visa] [--remote] [--salary] [--level] [--notes] [--applied YYYY-MM-DD] [--score 0-100]
 lk delete-job <id>   (the folder moves to data/jobs/_trash/)
+lk job-messages <id>   (the emails logged on that job, oldest first)
 lk import-jobs <file.json>   (an array of job rows; jobs whose url is already stored are skipped)`
 
 // CLI flag → column
@@ -232,7 +233,19 @@ function ensureJobFolder(db, id) {
   return { ...job, folder }
 }
 
+const jobMessages = (db, id) =>
+  db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'job_messages'").get()
+    ? db.prepare('SELECT id, direction, body, sent_at FROM job_messages WHERE job_id = ? ORDER BY sent_at, id').all(id)
+    : []
+
 Object.assign(commands, {
+  // Read-only, like `messages`: the user logs the emails in the app.
+  'job-messages'(db, id, flags) {
+    if (Object.keys(flags).length) throw new Error('job-messages takes no flags')
+    if (!db.prepare('SELECT 1 FROM jobs WHERE id = ?').get(id)) throw new Error(`No job with id ${id}`)
+    return jobMessages(db, id)
+  },
+
   jobs(db, _id, { status, ...rest }) {
     if (Object.keys(rest).length) throw new Error('jobs only accepts --status')
     if (status !== undefined) jobColumns({ status })
@@ -273,7 +286,7 @@ Object.assign(commands, {
     const source = job.folder ? join(DATA, job.folder) : ''
     if (source && existsSync(source)) renameSync(source, target)
     else mkdirSync(target)
-    writeFileSync(join(target, 'record.json'), JSON.stringify(job, null, 2))
+    writeFileSync(join(target, 'record.json'), JSON.stringify({ ...job, messages: jobMessages(db, id) }, null, 2))
     db.prepare('DELETE FROM jobs WHERE id = ?').run(id)
     return { deleted: id, trash: `jobs/_trash/${basename(target)}` }
   },
@@ -310,7 +323,7 @@ try {
   })
   const [name, rawId, ...extra] = positionals
   if (!Object.hasOwn(commands, name ?? '')) throw new Error(`Usage:\n${USAGE}`)
-  const needsId = ['show', 'update', 'delete', 'update-connection', 'update-job', 'delete-job', 'messages'].includes(name)
+  const needsId = ['show', 'update', 'delete', 'update-connection', 'update-job', 'delete-job', 'messages', 'job-messages'].includes(name)
   if (extra.length || (!needsId && name !== 'import-connections' && name !== 'import-jobs' && rawId !== undefined)) throw new Error(`Unexpected argument. Usage:\n${USAGE}`)
   const id = Number(rawId)
   if (needsId && !Number.isInteger(id)) throw new Error(`${name} needs a numeric id`)

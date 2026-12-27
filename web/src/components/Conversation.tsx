@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { addMessage, deleteMessage } from '../lib/store'
-import type { Message } from '../lib/types'
+import type { LoggedMessage as Message } from '../lib/types'
 
 // SQLite stores UTC without a zone marker.
 const local = (utc: string) =>
@@ -16,7 +15,15 @@ function nowLocal() {
 /** A datetime-local value (local time) to the UTC form the database stores. */
 const toUtc = (value: string) => new Date(value).toISOString().slice(0, 19).replace('T', ' ')
 
-export default function Conversation({ applicationId, professor, messages }: { applicationId: number; professor: string; messages: Message[] }) {
+interface Props {
+  /** Who the applicant is writing with: a professor or a company. */
+  other: string
+  messages: Message[]
+  onAdd: (direction: Message['direction'], body: string, sentAt: string) => Promise<unknown>
+  onDelete: (id: number) => Promise<unknown>
+}
+
+export default function Conversation({ other, messages, onAdd, onDelete }: Props) {
   const [direction, setDirection] = useState<Message['direction']>('them')
   const [body, setBody] = useState('')
   const [when, setWhen] = useState(nowLocal)
@@ -26,7 +33,7 @@ export default function Conversation({ applicationId, professor, messages }: { a
     e.preventDefault()
     if (!body.trim() || !when) return
     try {
-      await addMessage(applicationId, direction, body, toUtc(when))
+      await onAdd(direction, body, toUtc(when))
       setBody('')
       setWhen(nowLocal())
       setError('')
@@ -38,7 +45,7 @@ export default function Conversation({ applicationId, professor, messages }: { a
   async function remove(message: Message) {
     if (!window.confirm('Delete this message from the log?')) return
     try {
-      await deleteMessage(message.id)
+      await onDelete(message.id)
       setError('')
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem))
@@ -48,14 +55,14 @@ export default function Conversation({ applicationId, professor, messages }: { a
   return (
     <section className="conversation">
       <p className="muted small">
-        A log of what you and {professor} have written to each other. Paste a message here after you send it, or when they reply.
+        A log of what you and {other} have written to each other. Paste a message here after you send it, or when they reply.
       </p>
       {messages.length === 0 && <p className="empty">No messages yet.</p>}
       <ol className="messages">
         {messages.map((message) => (
           <li key={message.id} className={`message ${message.direction}`}>
             <div className="message-head">
-              <strong>{message.direction === 'me' ? 'From me' : `From ${professor}`}</strong>
+              <strong>{message.direction === 'me' ? 'From me' : `From ${other}`}</strong>
               <span className="muted small">{local(message.sent_at)}</span>
               <button type="button" className="link-button small" onClick={() => void remove(message)} aria-label="Delete message">Delete</button>
             </div>

@@ -11,6 +11,8 @@ The schema lives in `scripts/db-init.mjs`.
 
 **jobs**: `id`, `title`, `company`, `location`, `country` (ISO alpha-2), `url` (unique), `source`, `posted_date`, `status`, `sponsorship` (`stated`, `likely`, `weak`, `unknown`), `visa_note` (the evidence), `remote` (`remote`, `hybrid`, `onsite`), `salary`, `level`, `notes`, `applied_date`, `folder`, `match_score` (0-100, Claude's estimate), `created_at`, `updated_at`. Job statuses: `saved`, `applied`, `response_received`, `interview`, `offer`, `rejected`, `on_hold` (temporarily on hold; the app asks for optional remarks, saved to the top of the notes as "On hold <date>: <reason>"), `discarded`. Found with the Apify connector, shown on the Jobs board.
 
+**job_messages**: `id`, `job_id`, `direction` (`me` = the applicant, `them` = the employer or recruiter), `body`, `sent_at` (UTC), `created_at`. The user pastes emails in the job page's Emails tab; read them with `lk job-messages <id>` before drafting a reply.
+
 **connections**: `person`, `company_role`, `connection_status` (`not_sent`, `sent`, `pending`, `accepted`, `declined`), `date` (the day the request was sent), `country`, `notes`, `linkedin_url`. A database trigger sets `date` to today (local) the first time `connection_status` leaves `not_sent` with no date, so the dashboard can count requests per day. `add-connection` with a status other than `not_sent` does the same.
 
 ## Statuses
@@ -34,6 +36,7 @@ npm run lk -- messages <id>      # the conversation log, oldest first (read-only
 npm run lk -- jobs [--status saved]
 npm run lk -- add-job --title "..." --company "..." [--location] [--country] [--url] [--source] [--posted] [--status] [--sponsorship] [--visa] [--remote] [--salary] [--level] [--notes]
 npm run lk -- update-job <id> [same flags, plus --applied YYYY-MM-DD]
+npm run lk -- job-messages <id>  # emails logged on a job, oldest first (read-only)
 npm run lk -- delete-job <id>           # the folder moves to data/jobs/_trash/
 npm run lk -- import-jobs <file.json>   # array of job rows; rows whose url is already stored are skipped
 npm run lk -- delete <id>        # documents move to data/applications/_trash/

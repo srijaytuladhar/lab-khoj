@@ -3,7 +3,7 @@
 import initSqlJs, { type Database, type SqlValue } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
 import { applicationFolder } from './shared.mjs'
-import type { Application, Connection, ConnectionStatus, Job, JobStatus, Message, NewApplication, NewConnection, Status, StatusChange, TextFile } from './types'
+import type { Application, Connection, ConnectionStatus, Job, JobStatus, LoggedMessage, Message, NewApplication, NewConnection, Status, StatusChange, TextFile } from './types'
 
 export class MissingDbError extends Error {}
 /** The file changed on disk since it was read. */
@@ -324,6 +324,39 @@ export const dashboardData = () =>
 export const listJobs = () => read((db) => rows<Job>(db, 'SELECT * FROM jobs ORDER BY match_score IS NULL, match_score DESC, id DESC'))
 
 export const getJob = (id: number) => read((db) => rows<Job>(db, 'SELECT * FROM jobs WHERE id = ?', [id])[0] ?? null)
+
+// ---------- emails on a job ----------
+
+const JOB_MESSAGES_TABLE = `CREATE TABLE IF NOT EXISTS job_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  direction TEXT NOT NULL CHECK (direction IN ('me','them')),
+  body TEXT NOT NULL,
+  sent_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`
+
+export const listJobMessages = (jobId: number) =>
+  read((db) =>
+    // No table until the first email is saved.
+    rows(db, "SELECT 1 FROM sqlite_master WHERE name = 'job_messages'").length
+      ? rows<LoggedMessage>(db, 'SELECT * FROM job_messages WHERE job_id = ? ORDER BY sent_at, id', [jobId])
+      : [],
+  )
+
+/** `sentAt` is UTC, as for addMessage. */
+export function addJobMessage(jobId: number, direction: LoggedMessage['direction'], body: string, sentAt: string) {
+  return mutate((db) => {
+    db.run(JOB_MESSAGES_TABLE)
+    db.run('INSERT INTO job_messages (job_id, direction, body, sent_at) VALUES (?, ?, ?, ?)', [jobId, direction, body.trim(), sentAt])
+  })
+}
+
+export function deleteJobMessage(id: number) {
+  return mutate((db) => {
+    db.run('DELETE FROM job_messages WHERE id = ?', [id])
+  })
+}
 
 /** Moves a job to another column. Applying stamps today's date once. Remarks go to the top of the notes, dated. */
 export function setJobStatus(id: number, status: JobStatus, remarks = '') {

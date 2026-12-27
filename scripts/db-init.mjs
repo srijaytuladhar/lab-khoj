@@ -90,6 +90,14 @@ CREATE TABLE IF NOT EXISTS jobs (
   created_at    TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS job_messages (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_id         INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  direction      TEXT NOT NULL CHECK (direction IN ('me','them')),
+  body           TEXT NOT NULL,
+  sent_at        TEXT NOT NULL DEFAULT (datetime('now')),  -- UTC
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `
 
 export function openDb({ create = false } = {}) {
@@ -121,12 +129,14 @@ export function upgradeStatuses(db) {
   return true
 }
 
-// Same rebuild for jobs when a job status is added. Nothing points at jobs, so no foreign keys to switch off.
+// Same rebuild for jobs when a job status is added.
 export function upgradeJobStatuses(db) {
   const { sql } = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'jobs'").get()
   if (JOB_STATUSES.every((status) => sql.includes(`'${status}'`))) return false
   const start = SCHEMA.indexOf('CREATE TABLE IF NOT EXISTS jobs')
   const create = SCHEMA.slice(start, SCHEMA.indexOf('\n);', start) + 3).replace('IF NOT EXISTS jobs', 'jobs_new')
+  // Off, or dropping the old table would cascade and erase job_messages.
+  db.pragma('foreign_keys = OFF')
   db.transaction(() => {
     const sequence = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'jobs'").get()?.seq
     const columns = db.prepare('PRAGMA table_info(jobs)').all().map((c) => c.name).join(', ')
@@ -136,6 +146,7 @@ export function upgradeJobStatuses(db) {
     db.exec('ALTER TABLE jobs_new RENAME TO jobs')
     if (sequence) db.prepare("UPDATE sqlite_sequence SET seq = ? WHERE name = 'jobs'").run(sequence)
   })()
+  db.pragma('foreign_keys = ON')
   return true
 }
 

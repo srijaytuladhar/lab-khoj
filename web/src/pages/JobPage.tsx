@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import Conversation from '../components/Conversation'
 import CopyButton from '../components/CopyButton'
 import DocumentView from '../components/DocumentView'
 import JobDownload from '../components/JobDownload'
 import LoadState from '../components/LoadState'
 import MatchView from '../components/MatchView'
 import RemarksDialog from '../components/RemarksDialog'
-import { getJob, setJobStatus } from '../lib/store'
+import { addJobMessage, deleteJobMessage, getJob, listJobMessages, setJobStatus } from '../lib/store'
 import { JOB_SPONSORSHIP_LABELS, JOB_STATUSES, JOB_STATUS_LABELS, type JobStatus } from '../lib/types'
 import { useLive } from '../lib/useLive'
 
@@ -22,6 +23,7 @@ const HEADLINE = 'Software engineer, payments and distributed systems'
 export default function JobPage() {
   const id = Number(useParams().id)
   const { data: job, error } = useLive(() => getJob(id), (path) => path === 'labkhoj.db', `job-${id}`)
+  const { data: messages = [] } = useLive(() => listJobMessages(id), (path) => path === 'labkhoj.db', `job-messages-${id}`)
   const [params, setParams] = useSearchParams()
   const [saveError, setSaveError] = useState('')
   const [asking, setAsking] = useState<'discarded' | 'on_hold' | null>(null)
@@ -29,6 +31,7 @@ export default function JobPage() {
   if (job === undefined) return <LoadState error={error} />
   if (!job) return <p className="empty">This job does not exist. <Link to="/jobs">Back to the jobs board</Link></p>
 
+  const emails = params.get('tab') === 'emails'
   const tab = TABS.find((t) => t.key === params.get('tab')) ?? TABS[0]
   const path = `${job.folder}/${tab.file}`
   const posting = job.url && /^https?:\/\//i.test(job.url) ? job.url : null
@@ -82,12 +85,23 @@ export default function JobPage() {
 
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
-          <button key={t.key} role="tab" aria-selected={t.key === tab.key} onClick={() => setParams({ tab: t.key }, { replace: true })}>
+          <button key={t.key} role="tab" aria-selected={!emails && t.key === tab.key} onClick={() => setParams({ tab: t.key }, { replace: true })}>
             {t.label}
           </button>
         ))}
+        <button role="tab" aria-selected={emails} onClick={() => setParams({ tab: 'emails' }, { replace: true })}>
+          Emails{messages.length > 0 ? ` (${messages.length})` : ''}
+        </button>
       </div>
-      <DocumentView
+      {emails ? (
+        <Conversation
+          key={job.id}
+          other={job.company}
+          messages={messages}
+          onAdd={(direction, body, sentAt) => addJobMessage(job.id, direction, body, sentAt)}
+          onDelete={deleteJobMessage}
+        />
+      ) : <DocumentView
         key={path}
         path={path}
         missing={<>Not written yet. Run <code>/tailor-job {job.id}</code> in Claude Code. <CopyButton text={`/tailor-job ${job.id}`} label="Copy command" /></>}
@@ -97,7 +111,7 @@ export default function JobPage() {
           tab.key === 'cv' || tab.key === 'cover-letter'
             ? <JobDownload path={path} kind={tab.key === 'cv' ? 'CV' : 'Cover-letter'} company={job.company} headline={HEADLINE} text={text} />
             : null}
-      />
+      />}
     </div>
   )
 }

@@ -30,14 +30,18 @@ export interface Application {
   updated_at: string
 }
 
-/** One message in the conversation with a professor: "me" is the applicant. */
-export interface Message {
+/** One logged message: "me" is the applicant. */
+export interface LoggedMessage {
   id: number
-  application_id: number
   direction: 'me' | 'them'
   body: string
   sent_at: string
   created_at: string
+}
+
+/** A message in the conversation with a professor. */
+export interface Message extends LoggedMessage {
+  application_id: number
 }
 
 export interface StatusChange {

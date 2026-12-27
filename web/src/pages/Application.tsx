@@ -6,7 +6,7 @@ import { EmailActions, EmailBody } from '../components/EmailView'
 import LoadState from '../components/LoadState'
 import PdfButton from '../components/PdfButton'
 import Timeline from '../components/Timeline'
-import { getApplication, setNotes, setStatus } from '../lib/store'
+import { addMessage, deleteMessage, getApplication, setNotes, setStatus } from '../lib/store'
 import { STATUS_LABELS, STATUSES, type Application, type Status } from '../lib/types'
 import { useLive } from '../lib/useLive'
 
@@ -65,7 +65,12 @@ export default function ApplicationPage() {
         ))}
       </div>
       {tab === 'conversation' ? (
-        <Conversation applicationId={app.id} professor={app.professor_name} messages={data.messages} />
+        <Conversation
+          other={app.professor_name}
+          messages={data.messages}
+          onAdd={(direction, body, sentAt) => addMessage(app.id, direction, body, sentAt)}
+          onDelete={deleteMessage}
+        />
       ) : (
       <DocumentView
         key={path}
