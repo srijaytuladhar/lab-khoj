@@ -16,9 +16,14 @@ import { setJobStatus, tailoredJobs } from '../lib/store'
 import { JOB_SPONSORSHIP_LABELS, JOB_STATUSES, JOB_STATUS_LABELS, type Job, type JobStatus } from '../lib/types'
 import { useLive } from '../lib/useLive'
 
+const matchLevel = (score: number) => (score >= 70 ? 'high' : score >= 50 ? 'medium' : 'low')
+
 function CardBody({ job }: { job: Job }) {
   return (
     <>
+      {job.match_score !== null && (
+        <span className={`tag match-badge ${matchLevel(job.match_score)}`} title={`Match ${job.match_score}%`}>{job.match_score}%</span>
+      )}
       <div className="card-title">{job.title}</div>
       <div>{job.company}</div>
       {job.location && <div className="muted small">{job.location}</div>}
@@ -27,7 +32,6 @@ function CardBody({ job }: { job: Job }) {
         <span className="tags">
           {job.country && <span className="tag">{job.country}</span>}
           {job.remote && <span className="tag">{job.remote}</span>}
-          {job.match_score !== null && <span className="tag match">Match {job.match_score}%</span>}
           <span className={`tag visa-${job.sponsorship}`}>{JOB_SPONSORSHIP_LABELS[job.sponsorship]}</span>
         </span>
       </div>
