@@ -390,6 +390,11 @@ export async function tailoredJobs(jobs: { id: number; folder: string | null }[]
   return new Set(ids.filter((id) => id !== null))
 }
 
+/** `add` copies the master CV and proposal in, so the email is what shows that /tailor has run. */
+export async function applicationTailored(folder: string) {
+  return Boolean(await readFile(`${folder}/email.md`))
+}
+
 // ---------- backup ----------
 
 /** The whole of data/ as a zip. */

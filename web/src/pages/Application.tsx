@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import Conversation from '../components/Conversation'
+import CopyButton from '../components/CopyButton'
 import DocumentView from '../components/DocumentView'
 import { EmailActions, EmailBody } from '../components/EmailView'
 import LoadState from '../components/LoadState'
 import PdfButton from '../components/PdfButton'
 import Timeline from '../components/Timeline'
-import { addMessage, deleteMessage, getApplication, setNotes, setStatus } from '../lib/store'
+import { addMessage, applicationTailored, deleteMessage, getApplication, setNotes, setStatus } from '../lib/store'
 import { STATUS_LABELS, STATUSES, type Application, type Status } from '../lib/types'
 import { useLive } from '../lib/useLive'
 
@@ -23,6 +24,12 @@ export default function ApplicationPage() {
   const { data, error } = useLive(() => getApplication(id), (path) => path === 'labkhoj.db', `app-${id}`)
   const [params, setParams] = useSearchParams()
   const [saveError, setSaveError] = useState('')
+  const folder = data?.application?.folder ?? ''
+  const { data: tailored } = useLive(
+    async () => (folder ? applicationTailored(folder) : undefined),
+    (path) => path.startsWith(`${folder}/`),
+    folder,
+  )
 
   if (!data) return <LoadState error={error} />
   const app = data.application
@@ -72,10 +79,17 @@ export default function ApplicationPage() {
           onDelete={deleteMessage}
         />
       ) : (
+      <>
+      {/* The other two tabs have no file yet, and say this in their place. */}
+      {tailored === false && (tab === 'cv' || tab === 'proposal') && (
+        <p className="muted">
+          Not tailored yet: this is a copy of your master {tab === 'cv' ? 'CV' : 'proposal'}. Run <code>/tailor {app.id}</code> in Claude Code. <CopyButton text={`/tailor ${app.id}`} label="Copy command" />
+        </p>
+      )}
       <DocumentView
         key={path}
         path={path}
-        missing={<>Not generated yet. Run <code>/tailor {app.id}</code> in Claude Code.</>}
+        missing={<>Not generated yet. Run <code>/tailor {app.id}</code> in Claude Code. <CopyButton text={`/tailor ${app.id}`} label="Copy command" /></>}
         editable={tab !== 'professor'}
         render={tab === 'email' ? (text) => <EmailBody text={text} /> : undefined}
         actions={(text) => {
@@ -84,6 +98,7 @@ export default function ApplicationPage() {
           return <PdfButton path={path} text={text} kind={tab === 'cv' ? 'CV' : 'Proposal'} university={app.university} professor={app.professor_name} department={app.department} />
         }}
       />
+      </>
       )}
       <Timeline history={data.history} />
     </div>
