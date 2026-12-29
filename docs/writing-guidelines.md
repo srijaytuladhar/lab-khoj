@@ -29,6 +29,7 @@
 - Two to four research questions, each answerable and tied to a method and an expected contribution.
 - Name data sources, baselines, evaluation measures, risks and ethics where relevant.
 - References must be real and checked. If you cannot verify one, leave it out or mark it `TODO: verify`.
+- Cite only articles from journals on the current Financial Times FT50 list (applicant, 29 December 2026). No conference papers, preprints or other journals. Check the journal against the list; where no FT50 article supports a claim, write `TODO: FT50 source needed`.
 
 ## Email to a professor
 - Line 1 is `Subject: ...`, specific to their work.

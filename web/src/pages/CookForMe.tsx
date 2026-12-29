@@ -60,7 +60,11 @@ export default function CookForMe() {
       inCountry(s) &&
       (!needle || [s.professor_name, s.university, s.topic, s.note].some((v) => v?.toLowerCase().includes(needle))),
   )
-  const unmatched = data.filter((s) => !s.professor_name && inCountry(s) && (!needle || s.university.toLowerCase().includes(needle)))
+  // A later search can find someone at a university that had no match before.
+  const matched = new Set(data.filter((s) => s.professor_name).map((s) => s.university))
+  const unmatched = data.filter(
+    (s) => !s.professor_name && !matched.has(s.university) && inCountry(s) && (!needle || s.university.toLowerCase().includes(needle)),
+  )
   const countries = [...new Set(data.map((s) => s.country))]
   // From all rows, so a selection survives searching and filtering.
   const chosen = data.filter((s) => s.professor_name && selected.has(s.id))
