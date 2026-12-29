@@ -149,8 +149,8 @@ Additional notes: ${notes.trim() || 'none'}
 Use my profile (data/profile/profile.md) for my background.
 
 Keep token use low:
-1. If the Apify connector is available, use it rather than browsing job sites yourself. If it is not, say so and use web search.
-2. Pick one job-scraping Actor that filters by role, country and posting date. Check its input schema and price once, and ask me before a run that costs more than a trivial amount.
+1. Apify is already connected in Claude's connectors with its API key, so use it rather than browsing job sites yourself, and never ask me for a key. If it is not available, say so and use web search.
+2. Use Apify for free only. Pick one free job-scraping Actor that filters by role, country and posting date, and check its input schema and price before running it. If an Actor or a run asks for money (rental, pay per result or per event, a paid plan, credits to buy or payment details), do not use it, even for a small amount. If no free Actor can do the search, say so and use web search.
 3. Put the filters in the Actor input and cap the results (about 20 per role and country). Never fetch everything and filter afterwards.
 4. Read the dataset in small pages with only the fields you need (title, company, location, url, posted date, salary, visa or relocation). Do not print raw rows or full descriptions.
 5. Run npm run lk -- jobs once and skip any url that is already stored.

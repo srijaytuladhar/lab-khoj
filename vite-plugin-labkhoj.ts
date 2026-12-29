@@ -5,12 +5,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 import { exportData, importData } from './vite-backup'
+import { cvDocx, proposalDocx } from './vite-docx'
 import { compileTex, cvTex, letterTex, proposalTex } from './vite-latex'
 import { paired } from './vite-plugin-lan'
 
 const KEEP_BACKUPS = 20
 const MAX_UPLOAD = 100 * 1024 * 1024
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/
+// labkhoj and labkhoj.test are for a hosts-file entry pointing at this computer; neither is a public domain.
+const LOCAL_HOST = /^(localhost|labkhoj(\.test)?|127\.0\.0\.1|\[::1\])(:\d+)?$/
 const version = (body: Buffer) => `"${createHash('sha1').update(body).digest('hex')}"`
 
 function writeAtomic(file: string, body: Buffer) {

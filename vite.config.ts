@@ -7,5 +7,5 @@ export default defineConfig({
   root: 'web',
   // lanAccess goes first: its access check must run before anything is served.
   plugins: [lanAccess(), react(), labkhoj()],
-  server: { port: 5173 },
+  server: { port: 5173, allowedHosts: ['labkhoj', 'labkhoj.test'] },
 })
