@@ -209,3 +209,47 @@ Return one table, best match first, with up to 15 rows and exactly these columns
 In "Similar research topic", describe the matching work in one line and link the paper or lab page it comes from.
 Never invent a professor, affiliation, paper or link. Leave out anyone you cannot verify from a source.`
 }
+
+export interface ChosenSupervisor {
+  professor_name: string | null
+  university: string
+  country: string
+  topic: string | null
+  url: string | null
+  note: string | null
+}
+
+/** For Claude Code in this project: it rewrites the master documents and adds what it finds to "Cook for me". */
+export function cookPrompt(chosen: ChosenSupervisor[]) {
+  const people = chosen
+    .map((s, i) => `${i + 1}. ${s.professor_name}, ${s.university} (${s.country})
+   - Work: ${s.topic ?? 'not recorded'}
+   - Source: ${s.url ?? 'none'}${s.note ? `\n   - Still to check: ${s.note}` : ''}`)
+    .join('\n')
+
+  return `Update my research proposal and academic CV around the supervisors below, then find more PhD supervisors with the new proposal.
+
+Supervisors I selected:
+${people}
+
+Step 1. Read their work
+- Open each source, and look for that person's other work from the last two to three years.
+- Note what they have in common and where each differs from my current research direction. If a source will not open, say so and do not rely on it.
+
+Step 2. Update the research proposal (data/profile/proposal.md)
+- First copy data/profile/proposal.md and cv.md to files ending .bak-<today's date>.md, because data/ is not in git.
+- Revise the proposal so it connects to the shared themes of their work, while staying something I can carry out with my background in data/profile/profile.md.
+- Follow docs/writing-guidelines.md. Cite only references you opened and checked; mark anything else "TODO: verify".
+
+Step 3. Update the academic CV (data/profile/cv.md)
+- Reorder and reword the research interests, experience, projects and skills to show what is relevant to the revised proposal.
+- Use only facts from data/profile/profile.md. Never add a publication, skill, grade or date that is not there; write "TODO:" and ask me.
+
+Step 4. Find supervisors with the new proposal
+- Search the web for professors who could supervise a PhD and whose work from the last two to three years matches the revised proposal. Look in the countries listed in data/profile/profile.md and in those of the supervisors above.
+- Run npm run lk -- supervisors first and skip people already stored.
+- Verify each new person's university and work from a source. Leave out anyone you cannot verify.
+- Save up to 15 new ones to a temporary JSON array and run npm run lk -- import-supervisors <file.json>. Fields: rank (continue after the highest stored rank), professor_name, university, country (two-letter code), topic, url, note (what still needs checking).
+
+Finish with what changed in the proposal and CV, a table of the new supervisors (Professor | University | Country | Similar research topic, with links) and the open TODOs. Do not email anyone or submit anything.`
+}

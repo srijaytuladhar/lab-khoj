@@ -430,3 +430,12 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
 .todo-item.done input[type='text'] { text-decoration: line-through; color: var(--muted); }
 .todo-item.overdue input[type='date'] { color: var(--danger); border-color: var(--danger); }
 .todo-page summary { cursor: pointer; margin-bottom: 8px; color: var(--muted); }
+
+/* Cook for me */
+.cook-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: var(--bg); }
+.cook-head .row { margin: 0; }
+.connections tr.selectable { cursor: pointer; }
+.connections tr.selected { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.connections label.pick { flex-direction: row; align-items: flex-start; gap: 8px; margin: 0; display: flex; }
+.pick input { width: auto; margin-top: 3px; }
+dialog.prompt-dialog { width: min(46rem, 92vw); }
