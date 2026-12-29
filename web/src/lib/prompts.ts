@@ -162,3 +162,50 @@ Then:
 3. Never invent a job, a date or a visa claim. Leave a field out if you cannot verify it.
 4. Never apply or send anything.`
 }
+
+export interface SupervisorSearch {
+  /** Professors already known, one per line. */
+  professors: string
+  /** One per line. */
+  universities: string
+  countries: string[]
+  topic: string
+}
+
+const listLines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean)
+
+const bullets = (items: string[]) => items.map((i) => `- ${i}`).join('\n')
+
+/** A self-contained prompt: it names no project file, so it works in any Claude chat. */
+export function supervisorPrompt({ professors, universities, countries, topic }: SupervisorSearch) {
+  const people = listLines(professors)
+  const schools = listLines(universities)
+  const subject = topic.trim()
+
+  const inputs = [`Research topic: ${subject || 'not given; infer it from the recent work of the professors listed below'}`]
+  if (countries.length) inputs.push(`Countries: ${countries.join(', ')}`)
+  if (schools.length) inputs.push(`Universities:\n${bullets(schools)}`)
+  if (people.length) inputs.push(`Professors I already know:\n${bullets(people)}`)
+
+  const steps = [
+    `Search the web for professors who could supervise a PhD and whose work from the last two to three years is similar to ${subject ? 'the research topic' : 'that of the professors I listed'}.`,
+  ]
+  if (schools.length) steps.push('Only include professors at the universities listed. Search each one, and say if one has no good match.')
+  if (countries.length) steps.push(`Only include professors at universities in ${placeList(countries)}. Search every country listed, and say if one has no good match.`)
+  if (people.length) steps.push('Use the professors I know as examples of the work I want. Check each of them, then find others like them. Include mine in the table only if their recent work matches and they meet the other limits, and mark them "(on my list)".')
+
+  return `Find PhD supervisors with research similar to mine.
+
+${inputs.join('\n')}
+
+Steps:
+${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
+
+Return one table, best match first, with up to 15 rows and exactly these columns:
+
+| Professor | University | Country | Similar research topic |
+|---|---|---|---|
+
+In "Similar research topic", describe the matching work in one line and link the paper or lab page it comes from.
+Never invent a professor, affiliation, paper or link. Leave out anyone you cannot verify from a source.`
+}

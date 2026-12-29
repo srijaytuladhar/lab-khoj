@@ -1,0 +1,95 @@
+import { useState } from 'react'
+import LoadState from '../components/LoadState'
+import { listSupervisors } from '../lib/store'
+import type { Supervisor } from '../lib/types'
+import { useLive } from '../lib/useLive'
+
+const COUNTRIES: Record<string, string> = { US: 'United States', AU: 'Australia', NZ: 'New Zealand' }
+const countryName = (code: string) => COUNTRIES[code] ?? code
+
+export default function CookForMe() {
+  const { data, error } = useLive(listSupervisors, (path) => path === 'labkhoj.db', 'supervisors')
+  const [search, setSearch] = useState('')
+  const [country, setCountry] = useState('')
+
+  if (error?.message.includes('no such table'))
+    return (
+      <div className="setup">
+        <h1>Update the database</h1>
+        <p>The supervisors table is missing. Run <code>npm run db:init</code> in the project folder, then reload.</p>
+      </div>
+    )
+  if (!data) return <LoadState error={error} />
+
+  const needle = search.trim().toLowerCase()
+  const inCountry = (s: Supervisor) => !country || s.country === country
+  const professors = data.filter(
+    (s) =>
+      s.professor_name &&
+      inCountry(s) &&
+      (!needle || [s.professor_name, s.university, s.topic, s.note].some((v) => v?.toLowerCase().includes(needle))),
+  )
+  const unmatched = data.filter((s) => !s.professor_name && inCountry(s) && (!needle || s.university.toLowerCase().includes(needle)))
+  const countries = [...new Set(data.map((s) => s.country))]
+
+  return (
+    <div className="page connections-page">
+      <h1>Cook for me</h1>
+      <p className="muted">Possible PhD supervisors, best match first. Open each link and the staff page before you email anyone.</p>
+      {data.length === 0 ? (
+        <p className="empty">Nothing here yet.</p>
+      ) : (
+        <>
+          <div className="toolbar">
+            <input type="search" placeholder="Search professor, university, topic…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Filter by country">
+              <option value="">All countries</option>
+              {countries.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
+            </select>
+          </div>
+          {professors.length === 0 ? (
+            <p className="empty">No professor matches.</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="connections">
+                <thead>
+                  <tr><th>#</th><th>Professor</th><th>University</th><th>Country</th><th>Similar research topic</th></tr>
+                </thead>
+                <tbody>
+                  {professors.map((s) => (
+                    <tr key={s.id}>
+                      <td className="muted">{s.rank}</td>
+                      <td className="wide card-title">{s.professor_name}</td>
+                      <td className="wide">{s.university}</td>
+                      <td>{countryName(s.country)}</td>
+                      <td className="wide">
+                        {s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.topic}</a> : s.topic}
+                        {s.note && <div className="muted small">{s.note}</div>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {unmatched.length > 0 && (
+            <>
+              <h2>No good match found</h2>
+              <p className="muted small">Web searches, often just one per university, found none. That does not prove nobody there works on this.</p>
+              {countries.map((code) => {
+                const rows = unmatched.filter((s) => s.country === code)
+                if (!rows.length) return null
+                return (
+                  <p key={code}>
+                    <strong>{countryName(code)} ({rows.length}):</strong> {rows.map((s) => s.university).join(', ')}
+                  </p>
+                )
+              })}
+              {unmatched.filter((s) => s.note).map((s) => <p key={s.id} className="muted small">{s.university}: {s.note}</p>)}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

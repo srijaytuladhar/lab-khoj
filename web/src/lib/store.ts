@@ -3,7 +3,7 @@
 import initSqlJs, { type Database, type SqlValue } from 'sql.js'
 import wasmUrl from 'sql.js/dist/sql-wasm-browser.wasm?url'
 import { applicationFolder } from './shared.mjs'
-import type { Application, Connection, ConnectionStatus, Job, JobStatus, LoggedMessage, Message, NewApplication, NewConnection, Status, StatusChange, TextFile } from './types'
+import type { Application, Connection, ConnectionStatus, Job, JobStatus, LoggedMessage, Message, NewApplication, NewConnection, Status, StatusChange, Supervisor, TextFile, Todo } from './types'
 
 export class MissingDbError extends Error {}
 /** The file changed on disk since it was read. */
@@ -250,6 +250,11 @@ export function createConnection(input: NewConnection) {
 export const setConnectionStatus = (id: number, status: ConnectionStatus) =>
   updateConnection(id, { connection_status: status })
 
+// ---------- supervisors ----------
+
+export const listSupervisors = () =>
+  read((db) => rows<Supervisor>(db, 'SELECT * FROM supervisors ORDER BY professor_name IS NULL, rank, id'))
+
 // ---------- dashboard ----------
 
 /** Statuses meaning an email reached the professor, as on the board's analytics. */
@@ -270,6 +275,7 @@ export interface Pending {
   drafts: number
   notSent: number
   saved: number
+  todos: number
 }
 
 const pendingIn = (db: Database): Pending => {
@@ -278,6 +284,7 @@ const pendingIn = (db: Database): Pending => {
     drafts: n("SELECT COUNT(*) AS n FROM applications WHERE status = 'draft'"),
     notSent: n("SELECT COUNT(*) AS n FROM connections WHERE connection_status = 'not_sent'"),
     saved: n("SELECT COUNT(*) AS n FROM jobs WHERE status = 'saved'"),
+    todos: hasTodos(db) ? n('SELECT COUNT(*) AS n FROM todos WHERE done = 0') : 0,
   }
 }
 
@@ -393,6 +400,55 @@ export async function tailoredJobs(jobs: { id: number; folder: string | null }[]
 /** `add` copies the master CV and proposal in, so the email is what shows that /tailor has run. */
 export async function applicationTailored(folder: string) {
   return Boolean(await readFile(`${folder}/email.md`))
+}
+
+// ---------- to-do ----------
+
+const TODOS_TABLE = `CREATE TABLE IF NOT EXISTS todos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  due_date TEXT,
+  done INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`
+
+// No table until the first item is saved, also after importing an older export.
+const hasTodos = (db: Database) => rows(db, "SELECT 1 FROM sqlite_master WHERE name = 'todos'").length > 0
+
+/** Open items first, the soonest due at the top and undated ones after them. Done items newest first. */
+export const listTodos = () =>
+  read((db) =>
+    hasTodos(db)
+      ? rows<Todo>(
+          db,
+          `SELECT * FROM todos ORDER BY done, CASE WHEN done THEN updated_at END DESC, due_date IS NULL, due_date, id`,
+        )
+      : [],
+  )
+
+export function addTodo(title: string, dueDate: string) {
+  return mutate((db) => {
+    db.run(TODOS_TABLE)
+    db.run('INSERT INTO todos (title, due_date) VALUES (?, ?)', [title.trim(), dueDate || null])
+  })
+}
+
+export function updateTodo(id: number, change: Partial<Pick<Todo, 'title' | 'due_date' | 'done'>>) {
+  const columns = Object.keys(change) as (keyof typeof change)[]
+  if (!columns.length) return Promise.resolve()
+  return mutate((db) => {
+    db.run(`UPDATE todos SET ${columns.map((c) => `${c} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`, [
+      ...columns.map((c) => change[c] as SqlValue),
+      id,
+    ])
+  })
+}
+
+export function deleteTodo(id: number) {
+  return mutate((db) => {
+    db.run('DELETE FROM todos WHERE id = ?', [id])
+  })
 }
 
 // ---------- backup ----------

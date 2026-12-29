@@ -127,6 +127,19 @@ export const JOB_SPONSORSHIP_LABELS: Record<JobSponsorship, string> = {
   unknown: 'Visa unknown',
 }
 
+export interface Supervisor {
+  id: number
+  rank: number | null
+  /** Null for a university that was searched and had no good match. */
+  professor_name: string | null
+  university: string
+  country: string
+  topic: string | null
+  url: string | null
+  note: string | null
+  created_at: string
+}
+
 export interface Job {
   id: number
   title: string
@@ -146,6 +159,16 @@ export interface Job {
   applied_date: string | null
   folder: string | null
   match_score: number | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Todo {
+  id: number
+  title: string
+  /** YYYY-MM-DD */
+  due_date: string | null
+  done: 0 | 1
   created_at: string
   updated_at: string
 }

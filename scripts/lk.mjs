@@ -20,7 +20,9 @@ lk add-job --title <t> --company <c> [--location] [--country AU] [--url] [--sour
 lk update-job <id> [--title] [--company] [--location] [--country] [--url] [--source] [--posted] [--status] [--sponsorship] [--visa] [--remote] [--salary] [--level] [--notes] [--applied YYYY-MM-DD] [--score 0-100]
 lk delete-job <id>   (the folder moves to data/jobs/_trash/)
 lk job-messages <id>   (the emails logged on that job, oldest first)
-lk import-jobs <file.json>   (an array of job rows; jobs whose url is already stored are skipped)`
+lk import-jobs <file.json>   (an array of job rows; jobs whose url is already stored are skipped)
+lk supervisors   (possible PhD supervisors, best match first, then universities with no match)
+lk import-supervisors <file.json>   (an array of supervisor rows; a professor and university already stored are skipped)`
 
 // CLI flag → column
 const FIELDS = {
@@ -316,6 +318,32 @@ Object.assign(commands, {
   },
 })
 
+Object.assign(commands, {
+  supervisors(db, _id, flags) {
+    if (Object.keys(flags).length) throw new Error('supervisors takes no flags')
+    return db.prepare('SELECT * FROM supervisors ORDER BY professor_name IS NULL, rank, id').all()
+  },
+
+  'import-supervisors'(db, _id, flags, file) {
+    if (Object.keys(flags).length || !file) throw new Error('import-supervisors takes one JSON file and no flags')
+    const rows = JSON.parse(readFileSync(file, 'utf8'))
+    if (!Array.isArray(rows)) throw new Error('The file must contain a JSON array')
+    const exists = db.prepare('SELECT 1 FROM supervisors WHERE professor_name IS ? AND university = ?')
+    const insert = db.prepare(`INSERT INTO supervisors (rank, professor_name, university, country, topic, url, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    let added = 0
+    db.transaction(() => {
+      rows.forEach((r, i) => {
+        if (!r.university || !r.country) throw new Error(`Row ${i + 1} needs university and country`)
+        if (exists.get(r.professor_name ?? null, r.university)) return
+        insert.run(r.rank ?? null, r.professor_name ?? null, r.university, r.country.toUpperCase(), r.topic ?? null, r.url ?? null, r.note ?? null)
+        added++
+      })
+    })()
+    return { imported: added, skipped_duplicates: rows.length - added }
+  },
+})
+
 try {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -324,7 +352,7 @@ try {
   const [name, rawId, ...extra] = positionals
   if (!Object.hasOwn(commands, name ?? '')) throw new Error(`Usage:\n${USAGE}`)
   const needsId = ['show', 'update', 'delete', 'update-connection', 'update-job', 'delete-job', 'messages', 'job-messages'].includes(name)
-  if (extra.length || (!needsId && name !== 'import-connections' && name !== 'import-jobs' && rawId !== undefined)) throw new Error(`Unexpected argument. Usage:\n${USAGE}`)
+  if (extra.length || (!needsId && name !== 'import-connections' && name !== 'import-jobs' && name !== 'import-supervisors' && rawId !== undefined)) throw new Error(`Unexpected argument. Usage:\n${USAGE}`)
   const id = Number(rawId)
   if (needsId && !Number.isInteger(id)) throw new Error(`${name} needs a numeric id`)
   if ((name === 'show' || name === 'delete') && Object.keys(values).length) throw new Error(`${name} takes no flags`)

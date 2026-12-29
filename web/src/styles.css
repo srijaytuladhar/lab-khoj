@@ -309,6 +309,7 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
   .sidebar .nav-label, .sidebar.collapsed .nav-label { display: block; }
   /* The tab bar already links to the board. */
   .topbar { display: none; }
+  .topbar.phd-tabs { display: flex; }
   .board-page { height: calc(100dvh - var(--tabbar, 0px)); padding-top: 10px; }
   .board-page.full { height: calc(100dvh - var(--tabbar, 0px)); }
   .page { padding-bottom: 24px; }
@@ -418,3 +419,14 @@ mark.todo { background: #ffe066; color: #1a1a1a; font-weight: 600; padding: 0 3p
 @media (prefers-reduced-transparency: reduce) {
   .sidebar, .topbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* To-Do */
+.todo-page { max-width: 46rem; }
+.todo-add input[type='text'] { flex: 1; min-width: 12rem; }
+.todo-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.todo-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.todo-item input[type='text'] { flex: 1; min-width: 12rem; border-color: transparent; }
+.todo-item input[type='text']:hover, .todo-item input[type='text']:focus { border-color: var(--border); }
+.todo-item.done input[type='text'] { text-decoration: line-through; color: var(--muted); }
+.todo-item.overdue input[type='date'] { color: var(--danger); border-color: var(--danger); }
+.todo-page summary { cursor: pointer; margin-bottom: 8px; color: var(--muted); }

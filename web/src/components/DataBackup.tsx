@@ -27,7 +27,7 @@ export default function DataBackup() {
 
   async function pick(file: File | undefined) {
     if (!file) return
-    if (!window.confirm(`Replace all your applications and profile with "${file.name}"? Your current data is saved in data/backups first.`)) return
+    if (!window.confirm(`Replace all your applications, to-dos and profile with "${file.name}"? Your current data is saved in data/backups first.`)) return
     setBusy(true)
     setMessage('Importing…')
     try {
@@ -44,7 +44,7 @@ export default function DataBackup() {
     <section className="data-backup">
       <h2>Your data</h2>
       <p className="muted small">
-        Applications, documents and profile. They are not saved in git, so keep a copy somewhere safe. The file holds
+        Applications, documents, to-dos and profile. They are not saved in git, so keep a copy somewhere safe. The file holds
         personal details.
       </p>
       <div className="row">

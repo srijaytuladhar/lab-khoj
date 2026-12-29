@@ -13,6 +13,10 @@ The schema lives in `scripts/db-init.mjs`.
 
 **job_messages**: `id`, `job_id`, `direction` (`me` = the applicant, `them` = the employer or recruiter), `body`, `sent_at` (UTC), `created_at`. The user pastes emails in the job page's Emails tab; read them with `lk job-messages <id>` before drafting a reply.
 
+**todos**: `id`, `title`, `due_date` (ISO `YYYY-MM-DD`), `done` (0/1), `created_at`, `updated_at` (UTC). The user's own list, kept in the app's To-Do page.
+
+**supervisors**: `rank` (1 = best match), `professor_name`, `university`, `country` (ISO alpha-2), `topic`, `url` (the source of the topic), `note` (what still needs checking). A row with no `professor_name` is a university that was searched and had no good match. Shown on the "Cook for me" tab under PhD. These are leads, not applications; use `/new-app` to start one.
+
 **connections**: `person`, `company_role`, `connection_status` (`not_sent`, `sent`, `pending`, `accepted`, `declined`), `date` (the day the request was sent), `country`, `notes`, `linkedin_url`. A database trigger sets `date` to today (local) the first time `connection_status` leaves `not_sent` with no date, so the dashboard can count requests per day. `add-connection` with a status other than `not_sent` does the same.
 
 ## Statuses
@@ -39,6 +43,8 @@ npm run lk -- update-job <id> [same flags, plus --applied YYYY-MM-DD]
 npm run lk -- job-messages <id>  # emails logged on a job, oldest first (read-only)
 npm run lk -- delete-job <id>           # the folder moves to data/jobs/_trash/
 npm run lk -- import-jobs <file.json>   # array of job rows; rows whose url is already stored are skipped
+npm run lk -- supervisors        # possible PhD supervisors (read-only)
+npm run lk -- import-supervisors <file.json>   # array of supervisor rows; stored ones are skipped
 npm run lk -- delete <id>        # documents move to data/applications/_trash/
 ```
 `add` creates the folder and copies the master `cv.md` and `proposal.md` into it. Passing `--notes ""` clears a field. Run these from the Bash tool; in PowerShell, quote the separator (`npm run lk '--' list`).

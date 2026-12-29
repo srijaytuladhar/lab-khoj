@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import CountryField from '../components/CountryField'
 import JobSearchForm from '../components/JobSearchForm'
 import LoadState from '../components/LoadState'
-import MultiSelect from '../components/MultiSelect'
 import { copyText } from '../lib/clipboard'
-import { COUNTRIES, FRESHNESS, MAX_EXPERIENCE, connectionPrompt, jobPrompt, phdPrompt, profileIsSet, readProfile, type JobSearch } from '../lib/prompts'
+import { FRESHNESS, MAX_EXPERIENCE, connectionPrompt, jobPrompt, phdPrompt, profileIsSet, readProfile, type JobSearch } from '../lib/prompts'
 import { readFile } from '../lib/store'
 import { useLive } from '../lib/useLive'
 
@@ -40,41 +40,6 @@ function savedJobs() {
     // fall through to the defaults
   }
   return DEFAULT_JOBS
-}
-
-function CountryField({ selected, onChange }: { selected: string[]; onChange: (countries: string[]) => void }) {
-  const [typed, setTyped] = useState('')
-  const names: string[] = COUNTRIES.map((c) => c.name)
-  // Countries the user typed stay in the list only while selected.
-  const options = [...names, ...selected.filter((c) => !names.includes(c))]
-
-  const add = () => {
-    const name = typed.trim()
-    const country = options.find((c) => c.toLowerCase() === name.toLowerCase()) ?? name
-    if (country && !selected.includes(country)) onChange([...selected, country])
-    setTyped('')
-  }
-
-  return (
-    <>
-      <MultiSelect label="Countries" options={options.map((c) => ({ value: c, label: c }))} selected={selected} onChange={onChange} />
-      <div className="row">
-        <input
-          aria-label="Other country"
-          value={typed}
-          placeholder="Add another country, e.g. Malaysia"
-          onChange={(e) => setTyped(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              add()
-            }
-          }}
-        />
-        <button type="button" onClick={add} disabled={!typed.trim()}>Add</button>
-      </div>
-    </>
-  )
 }
 
 export default function Prompt() {

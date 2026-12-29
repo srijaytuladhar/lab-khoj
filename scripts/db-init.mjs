@@ -98,6 +98,26 @@ CREATE TABLE IF NOT EXISTS job_messages (
   sent_at        TEXT NOT NULL DEFAULT (datetime('now')),  -- UTC
   created_at     TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS todos (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  title       TEXT NOT NULL,
+  due_date    TEXT,             -- ISO date
+  done        INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);-- Possible PhD supervisors, shown on "Cook for me". A row without a professor records a
+-- university that was searched and had no good match.
+CREATE TABLE IF NOT EXISTS supervisors (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  rank           INTEGER,          -- 1 = best match
+  professor_name TEXT,
+  university     TEXT NOT NULL,
+  country        TEXT NOT NULL,    -- ISO 3166 alpha-2
+  topic          TEXT,
+  url            TEXT,             -- the paper or lab page the topic comes from
+  note           TEXT,             -- what still needs checking
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `
 
 export function openDb({ create = false } = {}) {
