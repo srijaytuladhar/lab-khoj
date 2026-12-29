@@ -140,7 +140,7 @@ export function proposalTex(markdown: string, meta: TexMeta) {
 ` + blocks(lines.slice(start)) + '\n\n\\end{document}\n'
 }
 
-const DATES = /^(.*?),\s*((?:[A-Z][a-z]{2} )?\d{4}(?:\s*–\s*(?:(?:[A-Z][a-z]{2} )?\d{4}|present))?)$/
+export const DATES = /^(.*?),\s*((?:[A-Z][a-z]{2} )?\d{4}(?:\s*–\s*(?:(?:[A-Z][a-z]{2} )?\d{4}|present))?)$/
 
 /** CV body: "**Title**, dates" lines become entries, and fully labelled lists become a two-column table. */
 function cvBlocks(lines: string[]): string {
@@ -170,7 +170,9 @@ function cvBlocks(lines: string[]): string {
   return out.join('\n\n')
 }
 
-export function cvTex(markdown: string, headline = 'PhD applicant in Computer Science \\textbar{} Privacy-preserving federated learning for fraud detection in real-time account-to-account payments') {
+export const PHD_HEADLINE = 'PhD applicant in Computer Science | Privacy-preserving federated learning for fraud detection in real-time account-to-account payments'
+
+export function cvTex(markdown: string, headline = PHD_HEADLINE.replace('|', '\\textbar{}')) {
   const lines = markdown.replace(/\r/g, '').split('\n')
   const name = lines.find((l) => l.startsWith('# '))?.slice(2).trim() ?? 'Curriculum Vitae'
   const start = lines.findIndex((l) => l.startsWith('## '))

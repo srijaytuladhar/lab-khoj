@@ -102,15 +102,22 @@ export default function labkhoj(): Plugin {
             const markdown = fs.readFileSync(file, 'utf8')
             // A job's CV gets a headline from the page instead of the PhD one.
             const headline = url.searchParams.get('headline')
-            const tex = file.endsWith('cover-letter.md') ? letterTex(markdown)
-              : file.endsWith('cv.md') ? (headline ? cvTex(markdown, headline.replace(/[\\{}$&#%_~^]/g, ' ')) : cvTex(markdown))
-              : proposalTex(markdown, {
+            const meta = {
               university: url.searchParams.get('university') ?? undefined,
               professor: url.searchParams.get('professor') ?? undefined,
               department: url.searchParams.get('department') ?? undefined,
               email: /[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(contact)?.[0],
               phone: /\+\d[\d-]{7,}/.exec(contact)?.[0],
-            })
+            }
+            if (url.searchParams.get('format') === 'docx') {
+              if (file.endsWith('cover-letter.md')) return send(400, 'Word download is for a CV or proposal')
+              const docx = file.endsWith('cv.md') ? cvDocx(markdown) : proposalDocx(markdown, meta)
+              // Sent inside JSON for the same reason as the export: a docx file is a zip.
+              return send(200, JSON.stringify({ docx: docx.toString('base64') }), { 'Content-Type': 'application/json' })
+            }
+            const tex = file.endsWith('cover-letter.md') ? letterTex(markdown)
+              : file.endsWith('cv.md') ? (headline ? cvTex(markdown, headline.replace(/[\\{}$&#%_~^]/g, ' ')) : cvTex(markdown))
+              : proposalTex(markdown, meta)
             if (url.searchParams.get('format') === 'tex') return send(200, tex, { 'Content-Type': 'text/plain; charset=utf-8' })
             return send(200, await compileTex(tex), { 'Content-Type': 'application/pdf' })
           }

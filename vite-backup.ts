@@ -19,7 +19,7 @@ function collect(data: string): Entry[] {
     .map(({ file, name }) => ({ name, body: fs.readFileSync(file) }))
 }
 
-function zip(entries: Entry[]): Buffer {
+export function zip(entries: Entry[]): Buffer {
   const parts: Buffer[] = []
   const directory: Buffer[] = []
   let offset = 0

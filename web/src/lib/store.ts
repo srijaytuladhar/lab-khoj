@@ -441,3 +441,14 @@ export async function latexPdf(path: string, meta: Record<string, string | undef
   if (!response.ok) throw new Error(`PDF failed: ${await response.text()}`)
   return response.blob()
 }
+
+/** The CV or proposal at `path` as a Word document. */
+export async function wordDocx(path: string, meta: Record<string, string | undefined>) {
+  const query = new URLSearchParams({ path, format: 'docx' })
+  for (const [key, value] of Object.entries(meta)) if (value) query.set(key, value)
+  const response = await fetch(`/__lk/latex?${query}`)
+  if (!response.ok) throw new Error(`Word file failed: ${await response.text()}`)
+  const { docx } = (await response.json()) as { docx: string }
+  const bytes = Uint8Array.from(atob(docx), (c) => c.charCodeAt(0))
+  return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+}
