@@ -81,7 +81,14 @@ export default function JobPage() {
         </label>
       </header>
       {saveError && <p className="error">{saveError}</p>}
-      {asking && <RemarksDialog job={job} status={asking} onClose={() => setAsking(null)} />}
+      {asking && (
+        <RemarksDialog
+          kind={asking}
+          subject={`${job.title} · ${job.company}`}
+          onSubmit={(remarks) => setJobStatus(job.id, asking, remarks)}
+          onClose={() => setAsking(null)}
+        />
+      )}
 
       <div className="tabs" role="tablist">
         {TABS.map((t) => (

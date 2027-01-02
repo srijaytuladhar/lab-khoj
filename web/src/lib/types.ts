@@ -10,6 +10,7 @@ export const STATUS_LABELS: Record<Status, string> = {
   response_received: 'Response Received',
   rejected: 'Rejected',
   accepted: 'Accepted',
+  on_hold: 'Temporarily on hold',
   discarded: 'Discarded',
 }
 

@@ -6,6 +6,7 @@ import DocumentView from '../components/DocumentView'
 import { EmailActions, EmailBody } from '../components/EmailView'
 import LoadState from '../components/LoadState'
 import PdfButton from '../components/PdfButton'
+import RemarksDialog from '../components/RemarksDialog'
 import Timeline from '../components/Timeline'
 import { addMessage, applicationTailored, deleteMessage, getApplication, setNotes, setStatus } from '../lib/store'
 import { STATUS_LABELS, STATUSES, type Application, type Status } from '../lib/types'
@@ -24,6 +25,7 @@ export default function ApplicationPage() {
   const { data, error } = useLive(() => getApplication(id), (path) => path === 'labkhoj.db', `app-${id}`)
   const [params, setParams] = useSearchParams()
   const [saveError, setSaveError] = useState('')
+  const [holding, setHolding] = useState(false)
   const folder = data?.application?.folder ?? ''
   const { data: tailored } = useLive(
     async () => (folder ? applicationTailored(folder) : undefined),
@@ -56,12 +58,27 @@ export default function ApplicationPage() {
         </div>
         <label className="status">
           Status
-          <select value={app.status} onChange={(e) => void save(setStatus(app.id, e.target.value as Status))}>
+          <select
+            value={app.status}
+            onChange={(e) => {
+              const status = e.target.value as Status
+              if (status === 'on_hold') return setHolding(true)
+              void save(setStatus(app.id, status))
+            }}
+          >
             {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
           </select>
         </label>
       </header>
       {saveError && <p className="error">{saveError}</p>}
+      {holding && (
+        <RemarksDialog
+          kind="application_on_hold"
+          subject={`${app.university} · ${app.professor_name}`}
+          onSubmit={(remarks) => setStatus(app.id, 'on_hold', remarks)}
+          onClose={() => setHolding(false)}
+        />
+      )}
       <Notes key={app.id} app={app} save={save} />
 
       <div className="tabs" role="tablist">

@@ -1,6 +1,6 @@
 // Plain JS so the Node scripts and the frontend share one definition. No imports.
 
-export const STATUSES = ['draft', 'sent', 'response_received', 'accepted', 'rejected', 'email_failed', 'discarded']
+export const STATUSES = ['draft', 'sent', 'response_received', 'accepted', 'rejected', 'email_failed', 'on_hold', 'discarded']
 
 export const CONNECTION_STATUSES = ['not_sent', 'sent', 'pending', 'accepted', 'declined']
 

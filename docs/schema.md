@@ -27,6 +27,7 @@ The schema lives in `scripts/db-init.mjs`.
 | `email_failed` | The email bounced or could not be delivered |
 | `response_received` | Professor or university replied; outcome still open |
 | `rejected` | Turned down |
+| `on_hold` | Temporarily on hold; the app asks for optional remarks, saved to the top of the notes as "On hold <date>: <reason>" |
 | `accepted` | Offer made or supervision agreed |
 | `discarded` | The user chose not to pursue it |
 

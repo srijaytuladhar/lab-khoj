@@ -148,11 +148,18 @@ const nextPosition = (db: Database, status: Status) =>
 const addHistory = (db: Database, id: number, from: Status | null, to: Status) =>
   db.run('INSERT INTO status_history (application_id, from_status, to_status) VALUES (?, ?, ?)', [id, from, to])
 
-export function setStatus(id: number, status: Status) {
+/** Moves an application to another column. Remarks for putting it on hold go to the top of the notes, dated. */
+export function setStatus(id: number, status: Status, remarks = '') {
   return mutate((db) => {
     const before = rows<Application>(db, 'SELECT * FROM applications WHERE id = ?', [id])[0]
     if (!before) throw new Error('This application no longer exists.')
     if (before.status === status) return
+    if (status === 'on_hold' && remarks.trim()) {
+      db.run(
+        `UPDATE applications SET notes = 'On hold ' || date('now', 'localtime') || ': ' || ? || COALESCE(char(10) || NULLIF(notes, ''), '') WHERE id = ?`,
+        [remarks.trim().replace(/\s*\n\s*/g, ' '), id],
+      )
+    }
     db.run("UPDATE applications SET status = ?, position = ?, updated_at = datetime('now') WHERE id = ?", [
       status,
       nextPosition(db, status),
@@ -303,7 +310,10 @@ export const dashboardData = () =>
       db,
       `SELECT a.date AS date,
          (SELECT MIN(h.changed_at) FROM status_history h WHERE h.application_id = a.id AND h.to_status IN ${MAILED_SQL}) AS first
-       FROM applications a WHERE a.status IN ${MAILED_SQL}`,
+       FROM applications a
+       WHERE a.status IN ${MAILED_SQL}
+          -- A sent email still counts while its application is on hold.
+          OR (a.status = 'on_hold' AND EXISTS (SELECT 1 FROM status_history h WHERE h.application_id = a.id AND h.to_status IN ${MAILED_SQL}))`,
     )
     const emails = apps.flatMap((a) => (a.date ? [a.date] : a.first ? [localDay(a.first)] : []))
     const requestRows = rows<{ date: string | null }>(db, "SELECT date FROM connections WHERE connection_status != 'not_sent'")

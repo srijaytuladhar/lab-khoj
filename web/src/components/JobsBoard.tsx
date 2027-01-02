@@ -152,7 +152,14 @@ export default function JobsBoard({ jobs, onError, onReload }: {
           />
         ))}
       </div>
-      {asking && <RemarksDialog job={asking.job} status={asking.status} onClose={() => setAsking(null)} />}
+      {asking && (
+        <RemarksDialog
+          kind={asking.status}
+          subject={`${asking.job.title} · ${asking.job.company}`}
+          onSubmit={(remarks) => setJobStatus(asking.job.id, asking.status, remarks)}
+          onClose={() => setAsking(null)}
+        />
+      )}
       <DragOverlay dropAnimation={null}>{dragged && <article className="card overlay"><CardBody job={dragged} /></article>}</DragOverlay>
     </DndContext>
   )

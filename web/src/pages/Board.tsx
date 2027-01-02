@@ -5,6 +5,7 @@ import { CardBody } from '../components/Card'
 import Column from '../components/Column'
 import LoadState from '../components/LoadState'
 import NewApplicationForm from '../components/NewApplicationForm'
+import RemarksDialog from '../components/RemarksDialog'
 import { listApplications, setStatus } from '../lib/store'
 import { STATUSES, type Application, type Status } from '../lib/types'
 import { useLive } from '../lib/useLive'
@@ -19,6 +20,7 @@ export default function Board() {
   const [dragged, setDragged] = useState<Application | null>(null)
   const [moving, setMoving] = useState<{ id: number; status: Status } | null>(null)
   const [saveError, setSaveError] = useState('')
+  const [holding, setHolding] = useState<Application | null>(null)
   // Mouse: a few pixels of movement starts a drag, so a click still opens the card.
   // Touch: press and hold, so that swiping still scrolls the board.
   const sensors = useSensors(
@@ -41,6 +43,7 @@ export default function Board() {
     const app = data!.find((a) => a.id === active.id)
     const status = over?.id as Status | undefined
     if (!app || !status || status === app.status) return
+    if (status === 'on_hold') return setHolding(app)
     setMoving({ id: app.id, status })
     setSaveError('')
     try {
@@ -90,6 +93,14 @@ export default function Board() {
           {dragged && <article className="card overlay"><CardBody app={dragged} /></article>}
         </DragOverlay>
       </DndContext>
+      {holding && (
+        <RemarksDialog
+          kind="application_on_hold"
+          subject={`${holding.university} · ${holding.professor_name}`}
+          onSubmit={(remarks) => setStatus(holding.id, 'on_hold', remarks)}
+          onClose={() => setHolding(null)}
+        />
+      )}
       {adding && <NewApplicationForm onClose={() => setAdding(false)} />}
     </div>
   )
